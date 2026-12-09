@@ -125,6 +125,8 @@ if [ "$DEV" = true ]; then
     RUN_ARGS+=(
         --volume="${PROJECT_ROOT}/Prodev_simulation:/ros2_ws/src/Prodev_simulation"
         --volume="${PROJECT_ROOT}/Prodev_bringup:/ros2_ws/src/Prodev_bringup"
+        --volume="${PROJECT_ROOT}/Prodev_slam:/ros2_ws/src/Prodev_slam"
+        --volume="${PROJECT_ROOT}/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui"
     )
 fi
 

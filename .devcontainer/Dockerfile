@@ -13,6 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     build-essential \
     cmake \
+    qtbase5-dev \
+    libqt5svg5-dev \
+    fonts-noto-cjk \
     python3-pip \
     python3-colcon-common-extensions \
     python3-vcstool \

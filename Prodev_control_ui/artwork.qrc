@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="teleop-console.svg">doc/ui/teleop-console.svg</file>
+  </qresource>
+</RCC>
