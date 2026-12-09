@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.16)
+project(prodev_control_ui)
+
+find_package(ament_cmake REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(Qt5 REQUIRED COMPONENTS Widgets Svg)
+
+set(CMAKE_AUTORCC ON)
+add_library(teleop_console OBJECT src/console.cpp artwork.qrc)
+target_compile_features(teleop_console PUBLIC cxx_std_17)
+target_include_directories(teleop_console PUBLIC include)
+target_link_libraries(teleop_console PUBLIC Qt5::Widgets Qt5::Svg)
+
+add_executable(teleop_ui src/main.cpp)
+target_link_libraries(teleop_ui teleop_console)
+ament_target_dependencies(teleop_ui rclcpp geometry_msgs nav_msgs std_msgs)
+install(TARGETS teleop_ui DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY doc/ DESTINATION share/${PROJECT_NAME}/doc)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(Qt5 REQUIRED COMPONENTS Test)
+  ament_add_gtest(console_test test/console_test.cpp ENV QT_QPA_PLATFORM=offscreen)
+  target_link_libraries(console_test teleop_console Qt5::Test)
+endif()
+
+ament_package()

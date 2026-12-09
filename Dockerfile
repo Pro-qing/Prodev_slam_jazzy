@@ -45,6 +45,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-ament-* \
     && rm -rf /var/lib/apt/lists/*
 
+# Desktop control panel and its Chinese labels
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    qtbase5-dev \
+    libqt5svg5-dev \
+    fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
 # Create workspace
 ENV ROS_WS=/ros2_ws
 RUN mkdir -p ${ROS_WS}/src
@@ -54,6 +61,7 @@ WORKDIR ${ROS_WS}
 COPY Prodev_simulation/ ${ROS_WS}/src/Prodev_simulation/
 COPY Prodev_bringup/ ${ROS_WS}/src/Prodev_bringup/
 COPY Prodev_slam/ ${ROS_WS}/src/Prodev_slam/
+COPY Prodev_control_ui/ ${ROS_WS}/src/Prodev_control_ui/
 
 # Build the workspace
 RUN /bin/bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install"

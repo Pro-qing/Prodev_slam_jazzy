@@ -15,6 +15,7 @@ Prodev_slam_jazzy/
 │   ├── launch/              # Launch 启动文件
 │   ├── urdf/                # 机器人 URDF 模型
 │   └── worlds/              # Gazebo 世界文件
+├── Prodev_control_ui/       # Qt 桌面车辆遥控和速度反馈
 ├── Prodev_slam/             # SLAM 功能包 (Cartographer)
 │   ├── config/              # Cartographer 配置文件
 │   ├── launch/              # SLAM 启动文件
@@ -96,6 +97,7 @@ docker run -it --rm --name prodev_jazzy_container \
     --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_simulation:/ros2_ws/src/Prodev_simulation" \
     --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_bringup:/ros2_ws/src/Prodev_bringup" \
     --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_slam:/ros2_ws/src/Prodev_slam" \
+    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui" \
     --env="DISPLAY=$DISPLAY" \
     --env="QT_X11_NO_MITSHM=1" \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
@@ -135,7 +137,7 @@ bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui --wsl
 - `--build`：强制重新构建 Docker 镜像
 - `--no-cache`：无缓存重新构建（源码有变更时使用，隐含 `--build`）
 - `--gui`：启用 X11 转发，支持 RViz2 / Gazebo 显示
-- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup` 和 `Prodev_slam` 源码
+- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam` 和 `Prodev_control_ui` 源码
 - `--mirror <official|ustc>`：选择 apt 镜像源，默认 `official`
 - `--wsl`：针对 Windows WSL2 调整 X11 和 GPU 参数
 
@@ -184,6 +186,16 @@ ros2 launch Prodev_simulation gazebo_sim.launch.py
 # 终端2：启动 Cartographer SLAM（含 rviz2 可视化）
 ros2 launch Prodev_slam cartographer.launch.py
 ```
+
+### 桌面遥控窗口
+
+仿真运行后，在宿主机的另一个终端启动遥控窗口。
+
+```bash
+docker exec -it prodev_jazzy_container bash -lc 'source /ros2_ws/install/setup.bash && ros2 run prodev_control_ui teleop_ui'
+```
+
+按住方向按钮或 `W A S D` 行驶，松开停车。点击「跳越」或按 `J` 会向 `/cmd_jump` 发送一次跳越请求，行驶中也可触发。窗口右侧显示目标速度与里程计反馈。[界面原型与使用说明](Prodev_control_ui/doc/方案.md)
 
 ### 键盘控制机器人
 
