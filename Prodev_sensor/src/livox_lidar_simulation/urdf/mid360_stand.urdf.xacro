@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<robot name="mid360_stand" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="mid360.xacro"/>
+  <xacro:arg name="max_range" default="40.0"/>
+  <xacro:arg name="mount_orientation" default="down"/>
+  <xacro:property name="orientation" value="$(arg mount_orientation)"/>
+  <xacro:property name="roll" value="${pi if orientation == 'down' else 0}"/>
+  <xacro:property name="mount_height" value="0.50"/>
+  <xacro:property name="plate_thickness" value="0.006"/>
+  <!-- The plate CAD has its contact face at local z=0 and extends towards -Z. -->
+  <xacro:property name="beam_height" value="${mount_height - cos(roll) * plate_thickness / 2}"/>
+  <xacro:property name="post_height" value="${beam_height - 0.010}"/>
+  <link name="stand"/>
+  <material name="stand_finish"><color rgba="0.20 0.40 0.48 1"/></material>
+  <xacro:macro name="stand_bar" params="name xyz length width height mass">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="stand"/><child link="${name}"/>
+      <origin xyz="${xyz}"/>
+    </joint>
+    <link name="${name}">
+      <visual><geometry><box size="${length} ${width} ${height}"/></geometry><material name="stand_finish"/></visual>
+      <collision><geometry><box size="${length} ${width} ${height}"/></geometry></collision>
+      <inertial>
+        <mass value="${mass}"/>
+        <inertia ixx="${mass*(width**2 + height**2)/12}" iyy="${mass*(length**2 + height**2)/12}"
+                 izz="${mass*(length**2 + width**2)/12}" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+  <xacro:stand_bar name="stand_post" xyz="-0.48 0.044 ${post_height/2}" length="0.05" width="0.05"
+                   height="${post_height}" mass="1.0"/>
+  <!-- The arm meets the rear edge of the plate at x=-60 mm, clear of the M12 socket and screw heads. -->
+  <xacro:stand_bar name="stand_arm" xyz="-0.2825 0.044 ${beam_height}" length="0.445" width="0.022"
+                   height="0.020" mass="0.35"/>
+  <joint name="stand_plate_joint" type="fixed">
+    <parent link="stand"/><child link="stand_plate"/>
+    <origin xyz="0 0 ${mount_height}" rpy="${roll} 0 0"/>
+  </joint>
+  <link name="stand_plate">
+    <visual><geometry><mesh filename="package://prodev_sensor/meshes/mid360_plate.dae"/></geometry></visual>
+    <collision><origin xyz="0 0 ${-plate_thickness/2}"/><geometry><box size="0.12 0.12 ${plate_thickness}"/></geometry></collision>
+    <inertial>
+      <origin xyz="0 0 ${-plate_thickness/2}"/>
+      <mass value="0.232"/>
+      <inertia ixx="0.000279" iyy="0.000279" izz="0.000557" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <xacro:livox_mid360 parent="stand_plate" name="mid360" sim="true" max_range="$(arg max_range)"/>
+  <gazebo><static>true</static></gazebo>
+</robot>
