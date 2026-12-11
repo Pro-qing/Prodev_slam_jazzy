@@ -15,6 +15,11 @@ Prodev_slam_jazzy/
 │   ├── launch/              # Launch 启动文件
 │   ├── urdf/                # 机器人 URDF 模型
 │   └── worlds/              # Gazebo 世界文件
+├── Prodev_control_ui/       # Qt 桌面车辆遥控和速度反馈
+├── Prodev_slam/             # SLAM 功能包 (Cartographer)
+│   ├── config/              # Cartographer 配置文件
+│   ├── launch/              # SLAM 启动文件
+│   └── rviz/                # SLAM 可视化配置
 ├── .devcontainer/           # VS Code Dev Container 配置
 ├── docs/                    # 项目文档
 ├── scripts/                 # 脚本工具
@@ -28,6 +33,20 @@ Prodev_slam_jazzy/
 - **ROS2 版本**: Jazzy Jalisco
 - **仿真器**: Gazebo Sim (gz sim)
 - **构建工具**: colcon
+- **GPU 支持**（可选）：NVIDIA 驱动 + [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)（用于 Docker 内 GPU 加速渲染）
+
+## 机器人模型
+
+项目使用差速驱动的圆柱底盘机器人，配备以下传感器：
+
+| 传感器 | 话题 | 规格 |
+|--------|------|------|
+| LiDAR | `/scan` | 360° 激光雷达，0.1-10m，10Hz |
+| IMU | `/imu` | 100Hz |
+| Odometry | `/odom` | 差速驱动里程计，100Hz |
+| Camera | `/camera` | 640×480 RGB，30Hz |
+
+**运动控制**：通过 `/cmd_vel`（`geometry_msgs/msg/Twist`）发送速度命令。
 
 ## Docker 部署
 
@@ -47,6 +66,11 @@ docker build -t prodev_jazzy .
 # 国内网络（中科大镜像源）
 docker build -t prodev_jazzy --build-arg MIRROR=ustc .
 ```
+
+> **国内用户推荐**：使用中科大镜像源加速构建
+> ```bash
+> bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --mirror ustc
+> ```
 
 ### 运行容器
 
@@ -76,6 +100,8 @@ docker run -it --rm --name prodev_jazzy_container \
 docker run -it --rm --name prodev_jazzy_container \
     --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_simulation:/ros2_ws/src/Prodev_simulation" \
     --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_bringup:/ros2_ws/src/Prodev_bringup" \
+    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_slam:/ros2_ws/src/Prodev_slam" \
+    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui" \
     --env="DISPLAY=$DISPLAY" \
     --env="QT_X11_NO_MITSHM=1" \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
@@ -100,6 +126,9 @@ bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui --dev
 # 强制重新构建镜像
 bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --gui
 
+# 无缓存构建（源码有变更时使用）
+bash src/Prodev_slam_jazzy/scripts/docker_run.sh --no-cache --gui --mirror ustc
+
 # 使用中科大镜像源构建（适合国内网络）
 bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --mirror ustc
 
@@ -110,8 +139,9 @@ bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui --wsl
 **参数说明：**
 
 - `--build`：强制重新构建 Docker 镜像
+- `--no-cache`：无缓存重新构建（源码有变更时使用，隐含 `--build`）
 - `--gui`：启用 X11 转发，支持 RViz2 / Gazebo 显示
-- `--dev`：挂载本地 `Prodev_simulation` 和 `Prodev_bringup` 源码
+- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam` 和 `Prodev_control_ui` 源码
 - `--mirror <official|ustc>`：选择 apt 镜像源，默认 `official`
 - `--wsl`：针对 Windows WSL2 调整 X11 和 GPU 参数
 
@@ -143,11 +173,69 @@ docker build --no-cache -t prodev_jazzy .
 ```bash
 # Source 工作空间
 source /ros2_ws/install/setup.bash
+```
 
-# 启动 Gazebo 仿真（仿真包）
+### 方式一：完整仿真 + SLAM 一键启动
+
+```bash
+ros2 launch Prodev_slam slam_sim.launch.py
+```
+
+### 方式二：分别启动
+
+```bash
+# 终端1：启动 Gazebo 仿真
 ros2 launch Prodev_simulation gazebo_sim.launch.py
 
-# 或启动整体系统 bringup（顶层入口）
+# 终端2：启动 Cartographer SLAM（含 rviz2 可视化）
+ros2 launch Prodev_slam cartographer.launch.py
+```
+
+### 桌面遥控窗口
+
+仿真运行后，在宿主机的另一个终端启动遥控窗口。
+
+```bash
+docker exec -it prodev_jazzy_container bash -lc 'source /ros2_ws/install/setup.bash && ros2 run prodev_control_ui teleop_ui'
+```
+
+按住方向按钮或 `W A S D` 行驶，松开停车。点击「跳越」或按 `J` 会向 `/cmd_jump` 发送一次跳越请求，行驶中也可触发。窗口右侧显示目标速度与里程计反馈。[界面原型与使用说明](Prodev_control_ui/doc/方案.md)
+
+### 键盘控制机器人
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+操作方式：`i` 前进 / `,` 后退 / `j` 左转 / `l` 右转 / `k` 停止
+
+### 保存地图
+
+建图完成后，通过 Cartographer 服务保存地图：
+
+```bash
+# 冻结当前轨迹
+ros2 service call /finish_trajectory cartographer_ros_msgs/srv/FinishTrajectory "{trajectory_id: 0}"
+
+# 保存为 pbstream 格式（容器内）
+ros2 service call /write_state cartographer_ros_msgs/srv/WriteState "{filename: '/ros2_ws/map.pbstream'}"
+```
+
+将地图从容器复制到主机：
+
+```bash
+docker cp prodev_jazzy_container:/ros2_ws/map.pbstream ~/map.pbstream
+```
+
+> 已保存的地图示例见 `Prodev_slam/maps/map.pbstream`。
+
+### 其他启动方式
+
+```bash
+# 仅启动仿真（不含 SLAM）
+ros2 launch Prodev_simulation gazebo_sim.launch.py
+
+# 启动整体系统 bringup（顶层入口）
 ros2 launch Prodev_bringup prodev_bringup.launch.py
 ```
 
@@ -157,4 +245,6 @@ ros2 launch Prodev_bringup prodev_bringup.launch.py
 
 ## License
 
-详见 [LICENSE](./LICENSE)
+本项目采用 [GNU General Public License v3.0 (GPL-3.0)](./LICENSE) 开源协议。
+
+This project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](./LICENSE).
