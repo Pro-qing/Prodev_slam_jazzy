@@ -4,14 +4,13 @@
 
 ## 项目结构
 
+本文示例将仓库克隆到 <工作区>/src/Prodev_slam_jazzy/。下图从 Git 仓库根目录 Prodev_slam_jazzy/ 开始。
+
 ```
 Prodev_slam_jazzy/
 ├── Prodev_bringup/          # 顶层系统启动功能包
-│   ├── config/              # 系统配置文件
-│   ├── launch/              # 顶层 launch 文件
-│   └── rviz/                # RViz 配置文件
+│   └── launch/              # 顶层 launch 文件
 ├── Prodev_simulation/       # 仿真功能包
-│   ├── config/              # 配置文件 (TF 参数等)
 │   ├── launch/              # Launch 启动文件
 │   ├── urdf/                # 机器人 URDF 模型
 │   └── worlds/              # Gazebo 世界文件
@@ -24,7 +23,9 @@ Prodev_slam_jazzy/
 ├── docs/                    # 项目文档
 ├── scripts/                 # 脚本工具
 ├── tools/                   # 工具
+├── Dockerfile               # Dockerfile
 └── demo/                    # 演示
+
 ```
 
 ## 环境要求
@@ -67,9 +68,9 @@ docker build -t prodev_jazzy .
 docker build -t prodev_jazzy --build-arg MIRROR=ustc .
 ```
 
-> **国内用户推荐**：使用中科大镜像源加速构建
+> **国内用户推荐**：使用中科大镜像源构建镜像并启动容器
 > ```bash
-> bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --mirror ustc
+> bash scripts/docker_run.sh --build --mirror ustc
 > ```
 
 ### 运行容器
@@ -98,10 +99,10 @@ docker run -it --rm --name prodev_jazzy_container \
 
 ```bash
 docker run -it --rm --name prodev_jazzy_container \
-    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_simulation:/ros2_ws/src/Prodev_simulation" \
-    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_bringup:/ros2_ws/src/Prodev_bringup" \
-    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_slam:/ros2_ws/src/Prodev_slam" \
-    --volume="$(pwd)/src/Prodev_slam_jazzy/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui" \
+    --volume="$(pwd)/Prodev_simulation:/ros2_ws/src/Prodev_simulation" \
+    --volume="$(pwd)/Prodev_bringup:/ros2_ws/src/Prodev_bringup" \
+    --volume="$(pwd)/Prodev_slam:/ros2_ws/src/Prodev_slam" \
+    --volume="$(pwd)/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui" \
     --env="DISPLAY=$DISPLAY" \
     --env="QT_X11_NO_MITSHM=1" \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
@@ -115,25 +116,25 @@ docker run -it --rm --name prodev_jazzy_container \
 
 ```bash
 # 基本运行
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh
+bash scripts/docker_run.sh
 
 # 启用 GUI（RViz2 / Gazebo），自动挂载 NVIDIA GPU
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui
+bash scripts/docker_run.sh --gui
 
 # 开发模式（挂载本地源码）
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui --dev
+bash scripts/docker_run.sh --gui --dev
 
 # 强制重新构建镜像
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --gui
+bash scripts/docker_run.sh --build --gui
 
 # 无缓存构建（源码有变更时使用）
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --no-cache --gui --mirror ustc
+bash scripts/docker_run.sh --no-cache --gui --mirror ustc
 
 # 使用中科大镜像源构建（适合国内网络）
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --build --mirror ustc
+bash scripts/docker_run.sh --build --mirror ustc
 
 # WSL2 下启用 GUI
-bash src/Prodev_slam_jazzy/scripts/docker_run.sh --gui --wsl
+bash scripts/docker_run.sh --gui --wsl
 ```
 
 **参数说明：**
