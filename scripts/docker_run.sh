@@ -127,6 +127,7 @@ if [ "$DEV" = true ]; then
         --volume="${PROJECT_ROOT}/Prodev_bringup:/ros2_ws/src/Prodev_bringup"
         --volume="${PROJECT_ROOT}/Prodev_slam:/ros2_ws/src/Prodev_slam"
         --volume="${PROJECT_ROOT}/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui"
+        --volume="${PROJECT_ROOT}/Prodev_sensor/src/livox_lidar_simulation:/ros2_ws/src/Prodev_sensor/src/livox_lidar_simulation"
     )
 fi
 
