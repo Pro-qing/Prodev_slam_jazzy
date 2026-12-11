@@ -14,6 +14,7 @@ Prodev_slam_jazzy/
 │   ├── launch/              # Launch 启动文件
 │   ├── urdf/                # 机器人 URDF 模型
 │   └── worlds/              # Gazebo 世界文件
+├── Prodev_sensor/src/livox_lidar_simulation/   # prodev_sensor 独立传感器包
 ├── Prodev_control_ui/       # Qt 桌面车辆遥控和速度反馈
 ├── Prodev_slam/             # SLAM 功能包 (Cartographer)
 │   ├── config/              # Cartographer 配置文件
@@ -103,6 +104,7 @@ docker run -it --rm --name prodev_jazzy_container \
     --volume="$(pwd)/Prodev_bringup:/ros2_ws/src/Prodev_bringup" \
     --volume="$(pwd)/Prodev_slam:/ros2_ws/src/Prodev_slam" \
     --volume="$(pwd)/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui" \
+        --volume="$(pwd)/Prodev_sensor/src/livox_lidar_simulation:/ros2_ws/src/Prodev_sensor/src/livox_lidar_simulation" \
     --env="DISPLAY=$DISPLAY" \
     --env="QT_X11_NO_MITSHM=1" \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
@@ -142,7 +144,7 @@ bash scripts/docker_run.sh --gui --wsl
 - `--build`：强制重新构建 Docker 镜像
 - `--no-cache`：无缓存重新构建（源码有变更时使用，隐含 `--build`）
 - `--gui`：启用 X11 转发，支持 RViz2 / Gazebo 显示
-- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam` 和 `Prodev_control_ui` 源码
+- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam`、`Prodev_control_ui` 和 `prodev_sensor` 源码
 - `--mirror <official|ustc>`：选择 apt 镜像源，默认 `official`
 - `--wsl`：针对 Windows WSL2 调整 X11 和 GPU 参数
 
@@ -175,6 +177,16 @@ docker build --no-cache -t prodev_jazzy .
 # Source 工作空间
 source /ros2_ws/install/setup.bash
 ```
+
+### MID-360 独立点云台架
+
+在已构建的容器中运行以下命令，Gazebo 显示倒装台架和标靶，RViz2 从斜上方显示 `/mid360/points` 的地面回波。
+
+```bash
+ros2 launch prodev_sensor mid360_demo.launch.py
+```
+
+用 `mount_orientation:=up` 切回正装，用 `gui:=false` 在无窗口模式下运行。可编辑 CAD、装车接口和验收步骤见 [MID-360 使用说明](Prodev_sensor/src/livox_lidar_simulation/README.md)。
 
 ### 方式一：完整仿真 + SLAM 一键启动
 

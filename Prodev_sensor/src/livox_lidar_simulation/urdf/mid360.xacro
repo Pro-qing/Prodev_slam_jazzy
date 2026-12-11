@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="livox_mid360" params="parent name:=mid360 xyz:='0 0 0' rpy:='0 0 0' sim:=true max_range:=40.0">
+    <joint name="${name}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_mount"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_mount">
+      <visual name="housing">
+        <geometry><mesh filename="package://prodev_sensor/meshes/mid360.dae"/></geometry>
+      </visual>
+      <collision name="housing_envelope">
+        <origin xyz="0 0 0.030"/>
+        <geometry><box size="0.065 0.065 0.060"/></geometry>
+      </collision>
+      <collision name="m12_envelope">
+        <origin xyz="-0.0365 0 0.0143" rpy="0 ${pi / 2} 0"/>
+        <geometry><cylinder radius="0.0075" length="0.008"/></geometry>
+      </collision>
+      <!-- Approximate the 265 g housing as a uniform box. -->
+      <inertial>
+        <origin xyz="0 0 0.030"/>
+        <mass value="0.265"/>
+        <inertia ixx="0.00017280" ixy="0" ixz="0" iyy="0.00017280" iyz="0" izz="0.00018660"/>
+      </inertial>
+    </link>
+    <joint name="${name}_origin_joint" type="fixed">
+      <parent link="${name}_mount"/>
+      <child link="${name}_link"/>
+      <origin xyz="0 0 0.047"/>
+    </joint>
+    <link name="${name}_link"/>
+    <xacro:if value="${sim}">
+      <gazebo reference="${name}_link">
+        <sensor name="${name}" type="custom" xmlns:gz="https://gazebosim.org/schema" gz:type="livox_mid360">
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <topic>/${name}/points</topic>
+          <plugin filename="prodev_mid360_system" name="prodev_sensor::Mid360System">
+            <frame_id>${name}_link</frame_id>
+            <max_range>${max_range}</max_range>
+          </plugin>
+        </sensor>
+      </gazebo>
+    </xacro:if>
+  </xacro:macro>
+</robot>

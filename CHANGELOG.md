@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [0.0.4-pre] - 2026-12-09
 
 ### Added
+- Add the reusable `prodev_sensor` MID-360 model, point cloud bridge and standalone Gazebo/RViz test stand.
 - Add the `prodev_control_ui` Qt console for keyboard (`WASD`) and mouse driving. Operators can adjust target speeds and monitor measured linear and angular velocity from `/odom`. Pressing Space or switching away from the window immediately sends a zero-velocity command.
 - Add a Jump button and `J` shortcut. Each press publishes one `std_msgs/msg/Empty` request on `/cmd_jump`, including while driving. Holding the input does not repeat the request.
 - Include the console in the Docker image and mount its source in `--dev` mode. Launch it inside the container with `ros2 run prodev_control_ui teleop_ui`.

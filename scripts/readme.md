@@ -19,7 +19,7 @@ bash scripts/docker_run.sh [options]
 | `--build` | 强制重新构建 Docker 镜像 |
 | `--no-cache` | 无缓存重新构建（源码有变更时使用，隐含 `--build`） |
 | `--gui` | 启用 GUI 支持（X11 转发），自动挂载 NVIDIA GPU（RTX 5070） |
-| `--dev` | 挂载本地源码到容器（开发模式），包含 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam`、`Prodev_control_ui` |
+| `--dev` | 挂载本地源码到容器（开发模式），包含 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam`、`Prodev_control_ui`、`prodev_sensor` |
 | `--mirror <official\|ustc>` | 选择 apt 镜像源，默认 `official`。国内用户推荐使用 `ustc`（中科大） |
 | `--wsl` | 针对 Windows WSL2 环境调整 X11 和 GPU 参数 |
 | `--help` / `-h` | 显示帮助信息 |

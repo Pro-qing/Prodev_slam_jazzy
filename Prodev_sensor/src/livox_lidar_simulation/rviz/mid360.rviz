@@ -1,0 +1,65 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Background Color: 36; 40; 43
+    Fixed Frame: stand
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Ground
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 12
+      Alpha: 0.16
+      Offset: {X: 0, Y: 0, Z: -0.012}
+    - Class: rviz_default_plugins/RobotModel
+      Name: Test stand
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Axes
+      Name: MID-360 axes
+      Enabled: true
+      Reference Frame: mid360_link
+      Length: 0.22
+      Radius: 0.009
+    - Class: rviz_default_plugins/PointCloud2
+      Name: MID-360 points
+      Enabled: true
+      Topic:
+        Value: /mid360/points
+        Durability Policy: Volatile
+        Reliability Policy: Best Effort
+        History Policy: Keep Last
+        Depth: 2
+      Position Transformer: XYZ
+      Color Transformer: AxisColor
+      Axis: Z
+      Use Fixed Frame: true
+      Autocompute Value Bounds:
+        Value: false
+        Min Value: -0.25
+        Max Value: 1.85
+      Decay Time: 0
+      Style: Points
+      Size (Pixels): 3
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 6.8
+      Pitch: 0.98
+      Yaw: 3.8
+      Focal Point: {X: 0.35, Y: 0, Z: 0.12}
+Window Geometry:
+  Width: 1120
+  Height: 720

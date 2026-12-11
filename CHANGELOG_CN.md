@@ -5,6 +5,7 @@
 ## [0.0.4-pre] - 2026-12-09
 
 ### 新增
+- 新增 `prodev_sensor` 的 MID-360 装配模型、点云桥接和独立的 Gazebo/RViz 台架。
 - 新增 Qt 车辆遥控台 `prodev_control_ui`，支持使用 `WASD` 或鼠标驾驶、调节目标速度，并查看 `/odom` 反馈的实测线速度和角速度。按空格或窗口失焦时立即发送零速度指令。
 - 新增「跳越」按钮和 `J` 快捷键。每次按下向 `/cmd_jump` 发布一条 `std_msgs/msg/Empty` 请求，长按只触发一次，行驶中也可触发。
 - Docker 镜像包含遥控台，`--dev` 模式支持挂载其源码。可在容器内运行 `ros2 run prodev_control_ui teleop_ui` 启动窗口。
