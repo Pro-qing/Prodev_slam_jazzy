@@ -1,0 +1,35 @@
+robot:
+  name: prodev_model
+
+base:
+  mass: 6.0
+  size_x: 0.34
+  size_y: 0.24
+  size_z: 0.14
+  # 机身质心相对 base_link 偏移（m）
+  com_xyz: [0.0, 0.0, 0.02]
+
+leg:
+  # 左右腿髋部沿 Y 轴半间距（m）
+  hip_y_offset: 0.15
+  hip_x_offset: 0.0
+  hip_z_offset: -0.02
+  # 髋部横滚与俯仰连杆长度/质量
+  hip_link_mass: 0.45
+  hip_link_length: 0.05
+  # 大腿与小腿长度及质量（m, kg）
+  thigh_length: 0.22
+  thigh_mass: 0.90
+  calf_length: 0.22
+  calf_mass: 0.70
+
+wheel:
+  radius: 0.085
+  width: 0.045
+  mass: 0.35
+
+initial_pose:
+  # 站立/轮腿平衡初始关节角（rad）
+  hip_roll: 0.0
+  hip_pitch: 0.45
+  knee_pitch: -0.90

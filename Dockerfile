@@ -63,6 +63,7 @@ COPY Prodev_bringup/ ${ROS_WS}/src/Prodev_bringup/
 COPY Prodev_slam/ ${ROS_WS}/src/Prodev_slam/
 COPY Prodev_control_ui/ ${ROS_WS}/src/Prodev_control_ui/
 COPY Prodev_sensor/src/livox_lidar_simulation/ ${ROS_WS}/src/Prodev_sensor/src/livox_lidar_simulation/
+COPY Prodev_model/ ${ROS_WS}/src/Prodev_model/
 
 # Build the workspace
 RUN /bin/bash -c "source /opt/ros/jazzy/setup.bash && colcon build --symlink-install"
