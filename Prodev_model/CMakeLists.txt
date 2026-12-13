@@ -7,6 +7,7 @@ install(DIRECTORY
   urdf
   launch
   rviz
+  adapters
   DESTINATION share/${PROJECT_NAME}
 )
 
