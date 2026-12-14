@@ -14,3 +14,6 @@ Thumbs.db
 
 # Local-only files
 anything.md
+
+# python
+__pycache__/
