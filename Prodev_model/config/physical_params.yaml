@@ -29,7 +29,9 @@ wheel:
   mass: 0.35
 
 initial_pose:
-  # 站立/轮腿平衡初始关节角（rad）
+  # 左右腿共用的初始关节角（rad）
   hip_roll: 0.0
   hip_pitch: 0.45
   knee_pitch: -0.90
+  # 轮子从零位开始，Gazebo 中允许自由滚动
+  wheel: 0.0

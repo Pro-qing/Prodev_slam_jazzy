@@ -173,8 +173,39 @@ ros2 launch prodev_model demo_launch.launch.py
 
 **验证左膝联动**时，只拖动 `left_knee_pitch_joint` 滑块。左小腿应绕膝盖转动，左轮随小腿移动，机身、左大腿和右腿保持原姿态。查看完毕后，在启动终端按 `Ctrl+C` 退出。
 
+## 检查 RViz 与 Gazebo 的初始姿态
+
+两个启动文件共用 `config/physical_params.yaml` 的 `initial_pose`。左右腿使用相同的关节角，单位为 rad。默认 `hip_roll` 为 `0.0`，`hip_pitch` 为 `0.45`，`knee_pitch` 为 `-0.90`。轮子初始角 `wheel` 固定为 `0.0`，进入仿真后允许自由滚动。启动时会按 `config/joint_limits.yaml` 检查腿部目标角。可用 `params_file:=路径` 和 `limits_file:=路径` 指定其他配置，修改后重新启动。
+
+### RViz 预览
+
+默认启动时，滑块从配置角度开始。加上 `use_gui:=false` 可关闭滑块窗口，保留 RViz 和一个持续发布配置角度的节点。在另一个已加载工作区的终端执行 `ros2 topic echo /joint_states --once` 可核对八个关节角。关闭预览后再启动 Gazebo，避免两个节点同时发布 `/robot_description`。
+
+### Gazebo 验证
+
+在上面已构建并加载工作区的开发容器中，显式打开测试导轨。导轨只允许机身沿 Z 轴运动，便于核对腿部角度和轮底接地情况。无图形环境下可追加 `gz_args:="-s -r empty.sdf"`。
+
+```bash
+ros2 launch prodev_model gz_spawn.launch.py pose_test_rail:=true
+```
+
+Gazebo 的第一帧从关节零位开始。启动脚本在零位到目标角之间采样，根据两侧轮底最低点和 5 mm 间隙计算生成高度。默认尺寸下，直腿时轮底低于 `base_link` 0.545 m，因此生成高度为 0.550 m。随后 `JointTrajectoryController` 持续控制六个腿部关节。默认配置下，仿真运行约 3 秒后，机身高度应接近 0.501 m，各腿部关节与目标角的误差应小于 0.01 rad。
+
+在另一个已加载工作区的终端查看机身位姿和导轨模式下发布的 Gazebo 关节状态。对照 `joint.name` 读取 `axis1.position`。
+
+```bash
+gz model -m wheel_leg_robot -p
+gz topic -e -n 1 -t /world/empty/model/wheel_leg_robot/joint_state
+```
+
+直接运行 `ros2 launch prodev_model gz_spawn.launch.py` 时默认关闭导轨。当前模型没有主动平衡控制，机身会倾倒。
 
 ## 后续开发计划（预留项）
+
+> P0 — Gazebo 缺少控制与状态反馈链路
+> P1 — 机械装配存在几何问题
+> P1 — 惯量仍属于简化估算
+> P2 — RViz 与工程配置仍需完善
 
 > 说明：以下内容为后续阶段预留规划与待办项，当前仅作为路线记录，尚未纳入主线实现。
 

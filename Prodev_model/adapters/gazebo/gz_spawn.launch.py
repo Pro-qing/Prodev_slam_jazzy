@@ -1,59 +1,72 @@
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, FindExecutable, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+
+from prodev_model.initial_pose import calculate_spawn_height, load_model
+
+
+def _create_simulation_nodes(context):
+    xacro_file = PathJoinSubstitution([
+        FindPackageShare('prodev_model'), 'adapters', 'gazebo', 'wheel_leg_gazebo.xacro',
+    ])
+    params, description = load_model(
+        xacro_file.perform(context),
+        LaunchConfiguration('params_file').perform(context),
+        LaunchConfiguration('limits_file').perform(context),
+        pose_test_rail=LaunchConfiguration('pose_test_rail').perform(context),
+    )
+    spawn_height = calculate_spawn_height(params)
+    rsp_node = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        output='screen',
+        parameters=[{'robot_description': ParameterValue(description, value_type=str)}],
+    )
+    gz_sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py',
+        ])),
+        launch_arguments={'gz_args': LaunchConfiguration('gz_args')}.items(),
+    )
+    spawn_robot = Node(
+        package='ros_gz_sim',
+        executable='create',
+        output='screen',
+        arguments=[
+            '-topic', 'robot_description', '-name', 'wheel_leg_robot',
+            '-z', f'{spawn_height:.9f}',
+        ],
+    )
+    return [
+        LogInfo(msg=f'Spawning wheel_leg_robot at z = {spawn_height:.6f} m'),
+        rsp_node, gz_sim, spawn_robot,
+    ]
 
 
 def generate_launch_description():
-    pkg_share = FindPackageShare("prodev_model")
-    ros_gz_sim_share = FindPackageShare("ros_gz_sim")
-
-    xacro_file = PathJoinSubstitution([pkg_share, "adapters","gazebo", "wheel_leg_gazebo.xacro"])
-    params_file = PathJoinSubstitution([pkg_share, "config", "physical_params.yaml"])
-    limits_file = PathJoinSubstitution([pkg_share, "config", "joint_limits.yaml"])
-
-    robot_description = {
-        "robot_description": Command(
-            [
-                FindExecutable(name="xacro"),
-                " ",
-                xacro_file,
-                " params_file:=",
-                params_file,
-                " limits_file:=",
-                limits_file,
-            ]
-        )
-    }
-
-    rsp_node = Node(
-        package="robot_state_publisher",
-        executable="robot_state_publisher",
-        output="screen",
-        parameters=[robot_description],
-    )
-
-    gz_sim = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            PathJoinSubstitution([ros_gz_sim_share, "launch", "gz_sim.launch.py"])
+    pkg_share = FindPackageShare('prodev_model')
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'params_file',
+            default_value=PathJoinSubstitution([pkg_share, 'config', 'physical_params.yaml']),
+            description='Path to the physical parameters YAML file',
         ),
-        launch_arguments={"gz_args": "-r empty.sdf"}.items(),
-    )
-
-    spawn_robot = Node(
-        package="ros_gz_sim",
-        executable="create",
-        output="screen",
-        arguments=[
-            "-topic",
-            "robot_description",
-            "-name",
-            "wheel_leg_robot",
-            "-z",
-            "0.45",
-        ],
-    )
-
-    return LaunchDescription([rsp_node, gz_sim, spawn_robot])
+        DeclareLaunchArgument(
+            'limits_file',
+            default_value=PathJoinSubstitution([pkg_share, 'config', 'joint_limits.yaml']),
+            description='Path to the joint limits YAML file',
+        ),
+        DeclareLaunchArgument(
+            'pose_test_rail', default_value='false', choices=['true', 'false'],
+            description='Keep the body upright on a vertical rail for startup pose tests',
+        ),
+        DeclareLaunchArgument(
+            'gz_args', default_value='-r empty.sdf',
+            description='Arguments passed to Gazebo Sim',
+        ),
+        OpaqueFunction(function=_create_simulation_nodes),
+    ])

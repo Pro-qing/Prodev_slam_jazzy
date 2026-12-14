@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="wheel_leg_robot">
 
+  <xacro:arg name="pose_test_rail" default="false"/>
+
   <xacro:include filename="$(find prodev_model)/urdf/wheel_leg.urdf.xacro"/>
   <xacro:include filename="$(find prodev_model)/adapters/gazebo/gazebo_sim.xacro"/>
 

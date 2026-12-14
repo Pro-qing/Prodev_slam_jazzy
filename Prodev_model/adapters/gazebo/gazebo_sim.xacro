@@ -13,4 +13,45 @@
   <xacro:wheel_leg_gazebo_physics prefix="left"/>
   <xacro:wheel_leg_gazebo_physics prefix="right"/>
 
+  <xacro:macro name="position_target" params="side joint">
+    <joint_name>${side}_${joint}_joint</joint_name>
+    <initial_position>${params['initial_pose'][joint]}</initial_position>
+    <position_p_gain>100.0</position_p_gain>
+    <position_i_gain>300.0</position_i_gain>
+    <position_d_gain>3.0</position_d_gain>
+    <position_i_min>-8.0</position_i_min>
+    <position_i_max>8.0</position_i_max>
+    <position_cmd_min>${-limits[joint]['effort']}</position_cmd_min>
+    <position_cmd_max>${limits[joint]['effort']}</position_cmd_max>
+  </xacro:macro>
+
+  <!-- These six targets are tracked from the zero pose. Wheels roll freely. -->
+  <gazebo>
+    <plugin
+      filename="gz-sim-joint-trajectory-controller-system"
+      name="gz::sim::systems::JointTrajectoryController">
+      <xacro:position_target side="left" joint="hip_roll"/>
+      <xacro:position_target side="left" joint="hip_pitch"/>
+      <xacro:position_target side="left" joint="knee_pitch"/>
+      <xacro:position_target side="right" joint="hip_roll"/>
+      <xacro:position_target side="right" joint="hip_pitch"/>
+      <xacro:position_target side="right" joint="knee_pitch"/>
+    </plugin>
+  </gazebo>
+
+  <!-- This vertical-only rail is included only in the explicit pose test mode. -->
+  <xacro:if value="$(arg pose_test_rail)">
+    <gazebo>
+      <plugin filename="gz-sim-joint-state-publisher-system"
+              name="gz::sim::systems::JointStatePublisher"/>
+      <joint name="initial_pose_test_rail" type="prismatic">
+        <parent>world</parent>
+        <child>base_link</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+        </axis>
+      </joint>
+    </gazebo>
+  </xacro:if>
+
 </robot>
