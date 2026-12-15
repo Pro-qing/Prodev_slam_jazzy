@@ -15,6 +15,8 @@ Prodev_slam_jazzy/
 │   ├── urdf/                # 机器人 URDF 模型
 │   └── worlds/              # Gazebo 世界文件
 ├── Prodev_sensor/src/livox_lidar_simulation/   # prodev_sensor 独立传感器包
+├── Prodev_model/            # 轮腿机器人模型与 Gazebo 仿真硬件接口
+├── Prodev_control/          # 轮腿运动控制框架与技术方案（尚无运行节点）
 ├── Prodev_control_ui/       # Qt 桌面车辆遥控和速度反馈
 ├── Prodev_slam/             # SLAM 功能包 (Cartographer)
 │   ├── config/              # Cartographer 配置文件
@@ -28,6 +30,8 @@ Prodev_slam_jazzy/
 └── demo/                    # 演示
 
 ```
+
+轮腿机器人开发从[模型与关节控制](Prodev_model/readme.md)开始。[运动控制包说明](Prodev_control/readme.md)介绍空包构建方法，[控制方案](Prodev_control/doc/方案.md)说明如何从固定腿姿平衡逐步接入 Qt 遥控台。
 
 ## 环境要求
 
