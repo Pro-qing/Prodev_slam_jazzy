@@ -8,6 +8,19 @@ from launch_ros.substitutions import FindPackageShare
 
 from prodev_model.initial_pose import calculate_spawn_height, load_model
 
+def _after_success(step, *next_actions):
+    def handle_exit(event, context):
+        if context.is_shutdown:
+            return
+
+        if event.returncode != 0:
+            raise RuntimeError(
+                f'{step} failed with exit code {event.returncode}'
+            )
+
+        return list(next_actions)
+
+    return handle_exit
 
 def _create_simulation_nodes(context):
     xacro_file = PathJoinSubstitution([
@@ -20,11 +33,31 @@ def _create_simulation_nodes(context):
         pose_test_rail=LaunchConfiguration('pose_test_rail').perform(context),
     )
     spawn_height = calculate_spawn_height(params)
+    controllers_file = PathJoinSubstitution([
+        FindPackageShare('prodev_model'),
+        'config',
+        'controllers.yaml',
+    ])
+    clock_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='clock_bridge',
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+        ],
+        output='screen',
+    )
     rsp_node = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
         output='screen',
-        parameters=[{'robot_description': ParameterValue(description, value_type=str)}],
+        parameters=[{
+            'robot_description': ParameterValue(
+                description,
+                value_type=str
+            ),
+            'use_sim_time': True,
+        }],
     )
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(PathJoinSubstitution([
@@ -32,18 +65,44 @@ def _create_simulation_nodes(context):
         ])),
         launch_arguments={'gz_args': LaunchConfiguration('gz_args')}.items(),
     )
+    controller_spawner = Node(
+        package='controller_manager',
+        executable='spawner',
+        output='screen',
+        arguments=[
+            'joint_state_broadcaster',
+            'leg_trajectory_controller',
+            '-c', '/controller_manager',
+            '--param-file', controllers_file,
+            '--activate-as-group',
+            '--controller-manager-timeout', '30',
+            '--switch-timeout', '30',
+            '--service-call-timeout', '35',
+        ],
+        on_exit=_after_success('Controller activation')
+    )
     spawn_robot = Node(
         package='ros_gz_sim',
         executable='create',
         output='screen',
         arguments=[
-            '-topic', 'robot_description', '-name', 'wheel_leg_robot',
+            '-topic', 'robot_description',
+            '-name', 'wheel_leg_robot',
             '-z', f'{spawn_height:.9f}',
         ],
+        on_exit=_after_success(
+            'Robot spawning',
+            controller_spawner,
+        ),
     )
     return [
-        LogInfo(msg=f'Spawning wheel_leg_robot at z = {spawn_height:.6f} m'),
-        rsp_node, gz_sim, spawn_robot,
+        LogInfo(
+            msg=f'Spawning wheel_leg_robot at z = {spawn_height:.6f} m'
+        ),
+        clock_bridge,
+        rsp_node,
+        gz_sim,
+        spawn_robot,
     ]
 
 

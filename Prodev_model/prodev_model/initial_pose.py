@@ -8,7 +8,6 @@ import yaml
 
 LEG_JOINTS = ('hip_roll', 'hip_pitch', 'knee_pitch')
 CLEARANCE = 0.005  # metres
-STARTUP_STEPS = 200
 
 
 def _number(section, key, name):
@@ -68,7 +67,7 @@ def joint_state_zeros(params):
 
 
 def minimum_wheel_bottom_height(params):
-    """Sample the lower wheel surface relative to base_link from zero to target."""
+    """Compute the lowest wheel surface relative to base_link at the initial pose."""
     leg = params.get('leg')
     wheel = params.get('wheel')
     if not isinstance(leg, dict) or not isinstance(wheel, dict):
@@ -83,24 +82,29 @@ def minimum_wheel_bottom_height(params):
                 raise ValueError(f'{name}.{key} must be positive')
 
     pose = params['initial_pose']
-    lowest = math.inf
-    for step in range(STARTUP_STEPS + 1):
-        fraction = step / STARTUP_STEPS
-        roll = pose['hip_roll'] * fraction
-        pitch = pose['hip_pitch'] * fraction
-        knee = pose['knee_pitch'] * fraction
-        leg_drop = (
-            leg['thigh_length'] * math.cos(pitch)
-            + leg['calf_length'] * math.cos(pitch + knee)
-        ) * math.cos(roll)
-        # The hip offset has opposite signs on the two legs. Take the lower
-        # side and include the vertical extent of the tilted wheel cylinder.
-        side_drop = (leg['hip_link_length'] + wheel['width'] / 2) * abs(math.sin(roll))
-        bottom = hip_z - leg_drop - side_drop - wheel['radius'] * abs(math.cos(roll))
-        lowest = min(lowest, bottom)
-    return lowest
 
+    roll = pose['hip_roll']
+    pitch = pose['hip_pitch']
+    knee = pose['knee_pitch']
+
+    leg_drop = (
+        leg['thigh_length'] * math.cos(pitch)
+        + leg['calf_length'] * math.cos(pitch + knee)
+    ) * math.cos(roll)
+
+    side_drop = (
+        leg['hip_link_length'] + wheel['width'] / 2
+    ) * abs(math.sin(roll))
+
+    bottom = (
+        hip_z
+        - leg_drop
+        - side_drop
+        - wheel['radius'] * abs(math.cos(roll))
+    )
+
+    return bottom
 
 def calculate_spawn_height(params):
-    """Place the lowest sampled wheel surface above the ground plane."""
+    """Place the lowest wheel surface above the ground plane."""
     return CLEARANCE - minimum_wheel_bottom_height(params)
