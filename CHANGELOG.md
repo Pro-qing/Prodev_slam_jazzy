@@ -2,10 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.4-pre] - 2026-12-09
+## [0.0.4-pre] - 2026-12-15
 
 ### Added
-- Add the initial model for `prodev_model`.
+- Add a parameterized URDF/Xacro model of a two-wheeled legged robot in `prodev_model`.
+- Add RViz2 visualization and Gazebo Sim support for the wheeled-legged robot.
+- Integrate `ros2_control` and `gz_ros2_control` for simulated joint control and state feedback.
+- Implement position control for six leg joints and position and velocity feedback for all eight joints.
+- Support initial pose stabilization and squat-and-stand motions using a vertical test rail.
+- Improve simulation clock synchronization, dynamic TF publishing, and Docker development environment support.
 - Add the reusable `prodev_sensor` MID-360 model, point cloud bridge and standalone Gazebo/RViz test stand.
 - Add the `prodev_control_ui` Qt console for keyboard (`WASD`) and mouse driving. Operators can adjust target speeds and monitor measured linear and angular velocity from `/odom`. Pressing Space or switching away from the window immediately sends a zero-velocity command.
 - Add a Jump button and `J` shortcut. Each press publishes one `std_msgs/msg/Empty` request on `/cmd_jump`, including while driving. Holding the input does not repeat the request.
