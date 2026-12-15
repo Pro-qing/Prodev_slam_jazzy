@@ -104,7 +104,9 @@ Prodev_model/
 │   ├── mujoco/              # 生成或维护的 MJCF（.xml）及接触/执行器配置
 │   ├── gazebo/              # Gazebo 物理属性、ros2_control 或传感器配置
 │   │   ├── gazebo_sim.xacro       # Gazebo 摩擦/刚度/插件标签（按需引入）
-│   │   └── gz_spawn.launch.py     # 启动 Gazebo 世界并生成轮腿模型
+│   │   ├── gz_spawn.launch.py     # 启动 Gazebo 世界并生成轮腿模型
+│   │   ├── wheel_leg_gazebo.xacro
+│   │   └── ros2_control.xacro       
 │   └── isaac/               # Isaac Sim 转换脚本或 USD/配置说明
 ├── scripts/                 # 模型校验、xacro 展开、转换与自检脚本
 │   └── check_model.py
