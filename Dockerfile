@@ -33,6 +33,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bash-completion \
     ros-jazzy-desktop \
     ros-jazzy-ros-gz \
+    ros-jazzy-gz-ros2-control \
+    ros-jazzy-controller-manager \
+    ros-jazzy-joint-state-broadcaster \
+    ros-jazzy-joint-trajectory-controller \
+    ros-jazzy-ros2controlcli \
     ros-jazzy-robot-state-publisher \
     ros-jazzy-joint-state-publisher \
     ros-jazzy-joint-state-publisher-gui \
