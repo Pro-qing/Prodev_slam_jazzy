@@ -33,6 +33,8 @@ Prodev_slam_jazzy/
 
 轮腿机器人开发从[模型与关节控制](Prodev_model/readme.md)开始。[运动控制包说明](Prodev_control/readme.md)介绍空包构建方法，[控制方案](Prodev_control/doc/方案.md)说明如何从固定腿姿平衡逐步接入 Qt 遥控台。
 
+工程版本与各 ROS 2 功能包独立管理。提交 PR 前请查阅[版本规则](docs/VERSIONING.md)，准备正式发布时按[发布指南](docs/RELEASE.md)完成 Docker 验证和发布核验。
+
 ## 环境要求
 
 - **操作系统**: Ubuntu 24.04 (Noble)

@@ -1,0 +1,47 @@
+name: Version check
+run-name: 'PR #${{ github.event.number }} ${{ github.head_ref }} ${{ github.event.pull_request.head.sha }}'
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Version gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check versions and run policy tests
+        id: policy
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          flags=()
+          if [[ "$FORK" == true ]]; then flags+=(--fork); fi
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/repo:ro" -w /repo python:3.12-bookworm \
+            bash -ec 'python3 -B -m unittest discover -s scripts -p test_check_version.py
+                      python3 -B scripts/check_version.py "$@"' bash \
+            --base "$BASE" --branch "$BRANCH" "${flags[@]}"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Build release image
+        if: startsWith(github.head_ref, 'release/')
+        run: docker build -t prodev-release:ci .
+
+      - name: Release Docker ${{ steps.policy.outputs.tree }}
+        if: startsWith(github.head_ref, 'release/')
+        run: |
+          docker run --rm --network none --entrypoint /bin/bash \
+            -v "$PWD:/qa/src:ro" -w /qa prodev-release:ci src/scripts/test_release.sh
