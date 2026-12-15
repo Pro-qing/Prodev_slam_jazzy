@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- 长方体惯量宏：质量 m，长 x，宽 y，高 z -->
+  <xacro:macro name="box_inertial" params="m x y z xyz:='0 0 0' rpy:='0 0 0'">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${(1.0/12.0) * m * (y*y + z*z)}"
+        ixy="0.0" ixz="0.0"
+        iyy="${(1.0/12.0) * m * (x*x + z*z)}"
+        iyz="0.0"
+        izz="${(1.0/12.0) * m * (x*x + y*y)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- 圆柱体惯量宏：绕自身局部 Z 轴为轴向，质量 m，半径 r，长度 h -->
+  <xacro:macro name="cylinder_inertial" params="m r h xyz:='0 0 0' rpy:='0 0 0'">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${(1.0/12.0) * m * (3*r*r + h*h)}"
+        ixy="0.0" ixz="0.0"
+        iyy="${(1.0/12.0) * m * (3*r*r + h*h)}"
+        iyz="0.0"
+        izz="${0.5 * m * r * r}"/>
+    </inertial>
+  </xacro:macro>
+
+</robot>

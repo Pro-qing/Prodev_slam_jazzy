@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="leg_control_joint" params="side joint">
+
+    <joint name="${side}_${joint}_joint">
+
+      <command_interface name="position">
+        <param name="min">${limits[joint]['lower']}</param>
+        <param name="max">${limits[joint]['upper']}</param>
+      </command_interface>
+
+      <state_interface name="position">
+        <param name="initial_value">${params['initial_pose'][joint]}</param>
+      </state_interface>
+
+      <state_interface name="velocity"/>
+
+    </joint>
+
+  </xacro:macro>
+
+  <xacro:macro name="wheel_control_joint" params="side">
+
+    <joint name="${side}_wheel_joint">
+
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+
+    </joint>
+
+  </xacro:macro>
+
+  <ros2_control name="WheelLegGazeboSystem" type="system">
+
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <!-- 左腿 -->
+    <xacro:leg_control_joint side="left" joint="hip_roll"/>
+    <xacro:leg_control_joint side="left" joint="hip_pitch"/>
+    <xacro:leg_control_joint side="left" joint="knee_pitch"/>
+    <xacro:wheel_control_joint side="left"/>
+
+    <!-- 右腿 -->
+    <xacro:leg_control_joint side="right" joint="hip_roll"/>
+    <xacro:leg_control_joint side="right" joint="hip_pitch"/>
+    <xacro:leg_control_joint side="right" joint="knee_pitch"/>
+    <xacro:wheel_control_joint side="right"/>
+
+  </ros2_control>
+
+</robot>

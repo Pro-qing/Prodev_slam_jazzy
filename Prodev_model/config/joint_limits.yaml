@@ -1,0 +1,19 @@
+joint_limits:
+  hip_roll:
+    lower: -0.50
+    upper: 0.50
+    effort: 35.0
+    velocity: 10.0
+  hip_pitch:
+    lower: -1.40
+    upper: 1.40
+    effort: 50.0
+    velocity: 12.0
+  knee_pitch:
+    lower: -2.20
+    upper: 0.30
+    effort: 60.0
+    velocity: 14.0
+  wheel:
+    effort: 25.0
+    velocity: 30.0

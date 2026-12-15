@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="wheel_leg_robot">
+
+  <xacro:arg name="params_file" default="$(find prodev_model)/config/physical_params.yaml"/>
+  <xacro:arg name="limits_file" default="$(find prodev_model)/config/joint_limits.yaml"/>
+
+  <xacro:property name="params" value="${xacro.load_yaml('$(arg params_file)')}"/>
+  <xacro:property name="limits_doc" value="${xacro.load_yaml('$(arg limits_file)')}"/>
+  <xacro:property name="limits" value="${limits_doc['joint_limits']}"/>
+
+  <xacro:include filename="$(find prodev_model)/urdf/common_macros.xacro"/>
+  <xacro:include filename="$(find prodev_model)/urdf/leg_module.xacro"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${params['base']['size_x']} ${params['base']['size_y']} ${params['base']['size_z']}"/>
+      </geometry>
+      <material name="orange">
+        <color rgba="0.9 0.45 0.1 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${params['base']['size_x']} ${params['base']['size_y']} ${params['base']['size_z']}"/>
+      </geometry>
+    </collision>
+    <xacro:box_inertial
+      m="${params['base']['mass']}"
+      x="${params['base']['size_x']}"
+      y="${params['base']['size_y']}"
+      z="${params['base']['size_z']}"
+      xyz="${params['base']['com_xyz'][0]} ${params['base']['com_xyz'][1]} ${params['base']['com_xyz'][2]}"/>
+  </link>
+
+  <!-- 左腿（+Y 侧）与右腿（-Y 侧） -->
+  <xacro:prodev_model prefix="left"  side_sign="1"  parent_link="base_link" params="${params}" limits="${limits}"/>
+  <xacro:prodev_model prefix="right" side_sign="-1" parent_link="base_link" params="${params}" limits="${limits}"/>
+
+</robot>

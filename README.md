@@ -144,7 +144,7 @@ bash scripts/docker_run.sh --gui --wsl
 - `--build`：强制重新构建 Docker 镜像
 - `--no-cache`：无缓存重新构建（源码有变更时使用，隐含 `--build`）
 - `--gui`：启用 X11 转发，支持 RViz2 / Gazebo 显示
-- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam`、`Prodev_control_ui` 和 `prodev_sensor` 源码
+- `--dev`：挂载本地 `Prodev_simulation`、`Prodev_bringup`、`Prodev_slam`、`prodev_model`、`Prodev_control_ui` 和 `prodev_sensor` 源码
 - `--mirror <official|ustc>`：选择 apt 镜像源，默认 `official`
 - `--wsl`：针对 Windows WSL2 调整 X11 和 GPU 参数
 
