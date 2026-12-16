@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>prodev_control_ui</name>
-  <version>0.0.3</version>
+  <version>0.1.0</version>
   <description>Qt desktop teleoperation, jump requests and odometry feedback for Prodev vehicle simulations.</description>
   <maintainer email="maintainer@example.com">Prodev Maintainer</maintainer>
   <license>GPL-3.0-only</license>
@@ -14,6 +14,9 @@
   <build_depend>libqt5-svg-dev</build_depend>
   <exec_depend>libqt5-widgets</exec_depend>
   <exec_depend>libqt5-svg</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
   <test_depend>ament_cmake_gtest</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>
