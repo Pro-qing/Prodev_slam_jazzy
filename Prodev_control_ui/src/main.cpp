@@ -7,6 +7,7 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/empty.hpp>
+#include <std_msgs/msg/int8.hpp>
 
 #include <csignal>
 #include <mutex>
@@ -28,6 +29,8 @@ int main(int argc, char **argv) {
   auto publisher = node->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", rclcpp::QoS(1));
   auto jump_publisher = node->create_publisher<std_msgs::msg::Empty>(
       "/cmd_jump", rclcpp::QoS(1).reliable().durability_volatile());
+  auto lift_publisher = node->create_publisher<std_msgs::msg::Int8>(
+      "/cmd_lift", rclcpp::QoS(1).reliable().durability_volatile());
   std::mutex odom_mutex;
   std::optional<OdometrySample> latest;
   auto subscription = node->create_subscription<nav_msgs::msg::Odometry>(
@@ -45,6 +48,11 @@ int main(int argc, char **argv) {
         publisher->publish(message);
       },
       [jump_publisher] { jump_publisher->publish(std_msgs::msg::Empty{}); },
+      [lift_publisher](std::int8_t direction) {
+        std_msgs::msg::Int8 message;
+        message.data = direction;
+        lift_publisher->publish(message);
+      },
       [&] {
         std::lock_guard<std::mutex> lock(odom_mutex);
         return latest;
@@ -61,12 +69,17 @@ int main(int argc, char **argv) {
   signal_timer.start(50);
   window.show();
   const int result = app.exec();
-  // Give the final stop command a bounded opportunity to reach matched subscribers.
-  try {
-    publisher->wait_for_all_acked(200ms);
-  } catch (const rclcpp::exceptions::RCLError &error) {
-    RCLCPP_WARN(node->get_logger(), "Could not confirm final command delivery: %s", error.what());
-  }
+  const auto wait_for_stop = [&](const auto &topic) {
+    try {
+      if (!topic->wait_for_all_acked(200ms)) {
+        RCLCPP_WARN(node->get_logger(), "Stop acknowledgement timed out on %s", topic->get_topic_name());
+      }
+    } catch (const rclcpp::exceptions::RCLError &error) {
+      RCLCPP_WARN(node->get_logger(), "Could not confirm final command delivery: %s", error.what());
+    }
+  };
+  wait_for_stop(publisher);
+  wait_for_stop(lift_publisher);
   rclcpp::shutdown();
   ros_thread.join();
   return result;

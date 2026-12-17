@@ -1,58 +1,95 @@
-name: Auto Tag
+name: Publish release
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
+    types: [closed]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  auto-tag:
+  verify:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'release/v')
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the merged version
+        id: version
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          version=$(docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/repo:ro" -w /repo python:3.12-bookworm \
+            python3 -B scripts/check_version.py --merged --branch "$BRANCH")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Require successful PR tests on the merged tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          title="PR #$PR_NUMBER $BRANCH $HEAD_SHA"
+          api="repos/$GITHUB_REPOSITORY/actions"
+          run_id=$(gh api "$api/workflows/version-check.yml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=100" |
+            jq -er --arg title "$title" '[.workflow_runs[] | select(.display_title == $title)] |
+              max_by(.run_number) | select(.conclusion == "success") | .id')
+          step="Release Docker $(git rev-parse 'HEAD^{tree}')"
+          gh api "$api/runs/$run_id/jobs" | jq -e --arg step "$step" '
+            any(.jobs[]; .name == "Version gate" and .conclusion == "success" and
+              any(.steps[]; .name == $step and .conclusion == "success"))'
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ needs.verify.outputs.tag }}
+      cancel-in-progress: false
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
 
-      - name: Read version from VERSION file
-        id: version
+      - name: Create or verify annotated tag
         run: |
-          VERSION=$(cat VERSION | tr -d '[:space:]')
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Detected version: ${VERSION}"
-
-      - name: Check if tag already exists
-        id: check_tag
-        run: |
-          if git rev-parse "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Tag v${{ steps.version.outputs.version }} already exists, skipping."
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$(git rev-parse HEAD)" || {
+              echo "Refusing to move $TAG to another commit" >&2
+              exit 1
+            }
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "Tag v${{ steps.version.outputs.version }} does not exist, will create it."
+            git config user.name 'github-actions[bot]'
+            git config user.email 'github-actions[bot]@users.noreply.github.com'
+            git tag -a "$TAG" -m "Release $TAG" HEAD
+            git push origin "refs/tags/$TAG"
           fi
 
-      - name: Create and push tag
-        if: steps.check_tag.outputs.exists == 'false'
+      - name: Publish missing GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v${{ steps.version.outputs.version }}" -m "Release v${{ steps.version.outputs.version }}"
-          git push origin "v${{ steps.version.outputs.version }}"
-          echo "Created and pushed tag: v${{ steps.version.outputs.version }}"
-
-      - name: Create GitHub Release
-        if: steps.check_tag.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: v${{ steps.version.outputs.version }}
-          body: |
-            ## Release v${{ steps.version.outputs.version }}
-
-            See [CHANGELOG](CHANGELOG.md) for details.
-          draft: false
-          prerelease: false
+          if gh release view "$TAG" >/dev/null; then
+            echo "Release $TAG already exists"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "docs/${TAG}_release.md"
+          fi

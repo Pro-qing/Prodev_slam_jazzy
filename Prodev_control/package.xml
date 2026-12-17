@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>prodev_control</name>
+  <version>0.0.3</version>
+  <description>Package skeleton and motion control design for the Prodev wheeled-legged robot.</description>
+  <maintainer email="maintainer@example.com">Prodev Maintainer</maintainer>
+  <license>GPL-3.0-only</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

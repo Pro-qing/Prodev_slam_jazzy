@@ -24,6 +24,7 @@ struct ButtonBinding {
   int key;
 };
 constexpr ButtonBinding buttonBindings[] = {
+    {"raise", "上升", Qt::Key_Q}, {"lower", "下降", Qt::Key_E},
     {"forward", "前进", Qt::Key_W}, {"back", "后退", Qt::Key_S},
     {"left", "左转", Qt::Key_A}, {"right", "右转", Qt::Key_D},
     {"stop", "停车", Qt::Key_Space}, {"jump", "跳越", Qt::Key_J}};
@@ -80,8 +81,9 @@ QString signedSpeed(double speed) {
 
 }  // namespace
 
-Console::Console(SendCommand send, SendJump send_jump, ReadOdometry read)
-    : send_(std::move(send)), send_jump_(std::move(send_jump)), read_(std::move(read)),
+Console::Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read)
+    : send_(std::move(send)), send_jump_(std::move(send_jump)), send_lift_(std::move(send_lift)),
+      read_(std::move(read)),
       artwork_(QStringLiteral(":/teleop-console.svg")) {
   setWindowTitle("车辆遥控 · Prodev");
   setMinimumSize(800, 500);
@@ -111,8 +113,8 @@ Console::Console(SendCommand send, SendJump send_jump, ReadOdometry read)
   for (auto *slider : {linear_slider_, angular_slider_}) {
     connect(slider, &QSlider::valueChanged, this, [this] {
       refreshTargets();
-      if (!keys_.isEmpty() || !mouse_.isEmpty()) {
-        sendCurrent();
+      if (driving()) {
+        sendCurrent(true, false);
       }
     });
   }
@@ -123,7 +125,7 @@ Console::Console(SendCommand send, SendJump send_jump, ReadOdometry read)
   timer->setTimerType(Qt::PreciseTimer);
   connect(timer, &QTimer::timeout, this, [this] {
     if (!keys_.isEmpty() || !mouse_.isEmpty()) {
-      sendCurrent();
+      sendCurrent(driving(), held(Qt::Key_Q) || held(Qt::Key_E));
     }
     refreshOdometry();
   });
@@ -165,6 +167,10 @@ QSlider *Console::addSlider(const QString &name, const QString &description, int
 
 bool Console::held(int key) const { return keys_.contains(key) || mouse_.contains(key); }
 
+bool Console::driving() const {
+  return held(Qt::Key_W) || held(Qt::Key_S) || held(Qt::Key_A) || held(Qt::Key_D);
+}
+
 void Console::jumpInput(bool pressed, bool keyboard) {
   const bool was_held = jump_key_held_ || jump_button_held_;
   (keyboard ? jump_key_held_ : jump_button_held_) = pressed;
@@ -197,7 +203,8 @@ void Console::input(int key, bool pressed, bool keyboard) {
     return;
   }
   buttons_.at(key)->setChecked(held(key));
-  sendCurrent();
+  const bool lift = key == Qt::Key_Q || key == Qt::Key_E;
+  sendCurrent(!lift, lift);
 }
 
 void Console::stop() {
@@ -208,7 +215,7 @@ void Console::stop() {
   }
   keys_.clear();
   mouse_.clear();
-  sendCurrent();
+  sendCurrent(true, true);
 }
 
 void Console::deactivateControls() {
@@ -223,7 +230,8 @@ void Console::deactivateControls() {
   stop();
 }
 
-void Console::sendCurrent() {
+void Console::sendCurrent(bool drive, bool lift) {
+  const std::int8_t direction = int(held(Qt::Key_Q)) - int(held(Qt::Key_E));
   const int forward = int(held(Qt::Key_W)) - int(held(Qt::Key_S));
   const int left = int(held(Qt::Key_A)) - int(held(Qt::Key_D));
   const double linear = forward * linear_slider_->value() / 100.0;
@@ -235,8 +243,16 @@ void Console::sendCurrent() {
   if (angular != 0) {
     actions << (left > 0 ? "左转" : "右转");
   }
+  if (direction != 0) {
+    actions << (direction > 0 ? "上升" : "下降");
+  }
   command_->setText(actions.isEmpty() ? QStringLiteral("停车") : actions.join(" · "));
-  send_(linear, angular);
+  if (drive) {
+    send_(linear, angular);
+  }
+  if (lift) {
+    send_lift_(direction);
+  }
 }
 
 void Console::refreshTargets() {
@@ -270,11 +286,24 @@ bool Console::eventFilter(QObject *object, QEvent *event) {
     return false;
   }
   auto *key = static_cast<QKeyEvent *>(event);
-  if (!buttons_.count(key->key())) {
+  const int code = key->key();
+  if (code == Qt::Key_Up || code == Qt::Key_Down) {
+    if (event->type() == QEvent::KeyPress) {
+      linear_slider_->setValue(linear_slider_->value() + (code == Qt::Key_Up ? 5 : -5));
+    }
+    return true;
+  }
+  if (code == Qt::Key_Left || code == Qt::Key_Right) {
+    if (event->type() == QEvent::KeyPress) {
+      angular_slider_->setValue(angular_slider_->value() + (code == Qt::Key_Right ? 10 : -10));
+    }
+    return true;
+  }
+  if (!buttons_.count(code)) {
     return false;
   }
   if (!key->isAutoRepeat()) {
-    input(key->key(), event->type() == QEvent::KeyPress, true);
+    input(code, event->type() == QEvent::KeyPress, true);
   }
   return true;
 }
@@ -294,7 +323,8 @@ void Console::resizeEvent(QResizeEvent *event) {
   transform.translate(offset.x(), offset.y());
   transform.scale(scale, scale);
   for (const auto &[widget, slot] : controls_) {
-    widget->setGeometry(transform.mapRect(slot).toRect());
+    const QRectF bounds = transform.mapRect(slot);
+    widget->setGeometry(QRect(bounds.topLeft().toPoint(), bounds.size().toSize()));
     if (auto *label = qobject_cast<QLabel *>(widget)) {
       auto font = label->font();
       font.setPixelSize(qRound(label->property("designPixels").toInt() * scale));

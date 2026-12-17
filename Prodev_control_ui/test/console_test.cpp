@@ -20,9 +20,11 @@ class Driving : public ::testing::Test {
 protected:
   std::vector<std::pair<double, double>> commands;
   int jumps = 0;
+  std::vector<std::int8_t> lifts;
   std::optional<OdometrySample> feedback;
   Console window{[this](double linear, double angular) { commands.emplace_back(linear, angular); },
                  [this] { ++jumps; },
+                 [this](std::int8_t direction) { lifts.push_back(direction); },
                  [this] { return feedback; }};
 
   void SetUp() override {
@@ -38,6 +40,84 @@ protected:
   void press(Qt::Key key) { QTest::keyPress(&window, key); }
   void release(Qt::Key key) { QTest::keyRelease(&window, key); }
 };
+
+TEST_F(Driving, LiftRepeatsIndependentlyAndOppositeKeysCancel) {
+  press(Qt::Key_Q);
+  ASSERT_EQ(lifts, (std::vector<std::int8_t>{1}));
+  ASSERT_TRUE(QTest::qWaitFor([&] { return lifts.size() >= 3; }, 1000));
+  window.findChild<QSlider *>("linear-slider")->setValue(35);
+  EXPECT_TRUE(commands.empty());
+  press(Qt::Key_E);
+  EXPECT_EQ(lifts.back(), 0);
+  release(Qt::Key_Q);
+  EXPECT_EQ(lifts.back(), -1);
+  press(Qt::Key_W);
+  press(Qt::Key_A);
+  expectCommand(.35, .6);
+  auto *command = window.findChild<QLabel *>("command");
+  EXPECT_EQ(command->text(), QStringLiteral("前进 · 左转 · 下降"));
+  release(Qt::Key_E);
+  EXPECT_EQ(lifts.back(), 0);
+  EXPECT_EQ(command->text(), QStringLiteral("前进 · 左转"));
+  const auto stopped = lifts.size();
+  const auto before = commands.size();
+  ASSERT_TRUE(QTest::qWaitFor([&] { return commands.size() > before; }, 1000));
+  EXPECT_EQ(lifts.size(), stopped);
+  expectCommand(.35, .6);
+}
+
+TEST_F(Driving, LiftButtonsFlankForwardAndShareKeyboardState) {
+  auto *up = window.findChild<QAbstractButton *>("raise");
+  auto *down = window.findChild<QAbstractButton *>("lower");
+  auto *forward = window.findChild<QAbstractButton *>("forward");
+  ASSERT_TRUE(up && down && forward);
+  for (const auto &size : {QSize(1280, 800), QSize(800, 500)}) {
+    window.resize(size);
+    EXPECT_EQ(up->size(), forward->size());
+    EXPECT_EQ(down->size(), forward->size());
+    EXPECT_EQ(up->y(), forward->y());
+    EXPECT_EQ(down->y(), forward->y());
+    EXPECT_LT(up->geometry().right(), forward->x());
+    EXPECT_GT(down->x(), forward->geometry().right());
+  }
+  QTest::mousePress(up, Qt::LeftButton);
+  ASSERT_FALSE(lifts.empty());
+  press(Qt::Key_Q);
+  QTest::mouseRelease(up, Qt::LeftButton);
+  EXPECT_TRUE(up->isChecked());
+  EXPECT_EQ(lifts.back(), 1);
+  release(Qt::Key_Q);
+  EXPECT_FALSE(up->isChecked());
+  EXPECT_EQ(lifts.back(), 0);
+  QTest::mousePress(down, Qt::LeftButton);
+  EXPECT_EQ(lifts.back(), -1);
+  QTest::mouseRelease(down, Qt::LeftButton);
+  EXPECT_EQ(lifts.back(), 0);
+  EXPECT_TRUE(commands.empty());
+}
+
+TEST_F(Driving, StopAndDeactivationClearLift) {
+  press(Qt::Key_Q);
+  press(Qt::Key_Space);
+  ASSERT_FALSE(lifts.empty());
+  EXPECT_EQ(lifts.back(), 0);
+  press(Qt::Key_E);
+  release(Qt::Key_Space);
+  QTest::qWait(120);
+  EXPECT_EQ(lifts.back(), 0);
+  release(Qt::Key_Q);
+  release(Qt::Key_E);
+  press(Qt::Key_E);
+  EXPECT_EQ(lifts.back(), -1);
+  QEvent deactivate(QEvent::WindowDeactivate);
+  QApplication::sendEvent(&window, &deactivate);
+  EXPECT_EQ(lifts.back(), 0);
+  release(Qt::Key_E);
+  press(Qt::Key_Q);
+  EXPECT_EQ(lifts.back(), 1);
+  window.close();
+  EXPECT_EQ(lifts.back(), 0);
+}
 
 TEST_F(Driving, CombinesAxesAndReleasesImmediately) {
   press(Qt::Key_W);
@@ -100,6 +180,69 @@ TEST_F(Driving, FocusLossIgnoresAutoRepeatsAndCloseStops) {
   expectCommand(-.2, 0);
   window.close();
   expectCommand(0, 0);
+}
+
+TEST_F(Driving, ArrowsAdjustOnlyTheIntendedSliderEvenWithFocus) {
+  auto *linear = window.findChild<QSlider *>("linear-slider");
+  auto *angular = window.findChild<QSlider *>("angular-slider");
+  ASSERT_TRUE(linear && angular);
+  angular->setFocus();
+  QTest::keyClick(angular, Qt::Key_Up);
+  QTest::keyClick(angular, Qt::Key_Left);
+  EXPECT_EQ(linear->value(), 25);
+  EXPECT_EQ(angular->value(), 50);
+  EXPECT_EQ(window.findChild<QLabel *>("linear-target")->text(), "0.25 m/s");
+  EXPECT_EQ(window.findChild<QLabel *>("angular-target")->text(), "0.50 rad/s");
+  linear->setFocus();
+  QTest::keyClick(linear, Qt::Key_Down);
+  QTest::keyClick(linear, Qt::Key_Right);
+  EXPECT_EQ(linear->value(), 20);
+  EXPECT_EQ(angular->value(), 60);
+  EXPECT_TRUE(commands.empty());
+  EXPECT_TRUE(lifts.empty());
+}
+
+TEST_F(Driving, RepeatedArrowsClampAtBothLimits) {
+  auto *linear = window.findChild<QSlider *>("linear-slider");
+  auto *angular = window.findChild<QSlider *>("angular-slider");
+  ASSERT_TRUE(linear && angular);
+  auto repeat = [this](Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), true);
+    QApplication::sendEvent(&window, &event);
+  };
+  linear->setValue(48);
+  angular->setValue(147);
+  repeat(Qt::Key_Up);
+  repeat(Qt::Key_Right);
+  EXPECT_EQ(linear->value(), 50);
+  EXPECT_EQ(angular->value(), 150);
+  for (int count = 0; count < 16; ++count) {
+    repeat(Qt::Key_Down);
+    repeat(Qt::Key_Left);
+  }
+  EXPECT_EQ(linear->value(), 0);
+  EXPECT_EQ(angular->value(), 0);
+  EXPECT_TRUE(commands.empty());
+}
+
+TEST_F(Driving, ArrowsUpdateDrivingImmediatelyWithoutChangingOtherActions) {
+  press(Qt::Key_S);
+  press(Qt::Key_D);
+  press(Qt::Key_Q);
+  press(Qt::Key_J);
+  QTest::keyClick(&window, Qt::Key_Up);
+  expectCommand(-.25, -.6);
+  QTest::keyClick(&window, Qt::Key_Right);
+  expectCommand(-.25, -.7);
+  EXPECT_EQ(jumps, 1);
+  ASSERT_FALSE(lifts.empty());
+  EXPECT_EQ(lifts.back(), 1);
+  press(Qt::Key_Space);
+  const auto stopped = commands.size();
+  QTest::keyClick(&window, Qt::Key_Left);
+  EXPECT_EQ(commands.size(), stopped);
+  expectCommand(0, 0);
+  EXPECT_EQ(lifts.back(), 0);
 }
 
 TEST_F(Driving, AdjustsSetpointsAndRepeatsOnlyWhileHeld) {

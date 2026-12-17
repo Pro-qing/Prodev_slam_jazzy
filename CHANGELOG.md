@@ -2,9 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.4-pre] - 2026-12-15
+## [0.1.0] - 2026-12-16
 
 ### Added
+- Enhanced `prodev_control_ui` with body height control, keyboard-based speed adjustment, and standalone ROS 2 launch support.
+- Added the `/cmd_lift` topic to support simultaneous driving and body height adjustment.
+- Add independent project and ROS package version checks, a Docker release test suite and automatic tagging and publication after a verified release PR merges.
+- Add the initial `prodev_control` package skeleton and motion-control design documentation.
+- Reserve module directories for state estimation, control algorithms, controllers, ROS 2 nodes, configuration, launch files, and tests without adding runtime control code.
 - Add a parameterized URDF/Xacro model of a two-wheeled legged robot in `prodev_model`.
 - Add RViz2 visualization and Gazebo Sim support for the wheeled-legged robot.
 - Integrate `ros2_control` and `gz_ros2_control` for simulated joint control and state feedback.

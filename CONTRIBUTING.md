@@ -22,8 +22,15 @@ Thank you for your interest in contributing to this project!
 
 - Use `feature/*` branches for new features.
 - Use `fix/*` branches for bug fixes.
+- Use `docs/*` for documentation and `hotfix/*` for urgent fixes.
 - Keep commits focused and atomic.
 - Write commit messages in English or Chinese, but be concise and descriptive.
+
+## Versions and Releases
+
+Keep the root `VERSION` unchanged in regular PRs. Record user-facing changes in both `X.Y.Z-pre` sections. Review each ROS package version independently and explain any `package.xml` version decisions in the PR. See [versioning](docs/VERSIONING.md).
+
+Run scripts, builds, tests and simulations in Docker. The [release guide](docs/RELEASE.md) includes local commands. All PRs into `main` run `Version gate`. Only an upstream `release/vX.Y.Z` PR may advance `VERSION`. It also requires matching changelogs, release notes and Docker tests. Publishing runs after merge.
 
 ## Code Style
 

@@ -8,6 +8,7 @@
 #include <QWidget>
 
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -29,9 +30,10 @@ class Console : public QWidget {
 public:
   using SendCommand = std::function<void(double, double)>;
   using SendJump = std::function<void()>;
+  using SendLift = std::function<void(std::int8_t)>;
   using ReadOdometry = std::function<std::optional<OdometrySample>()>;
 
-  Console(SendCommand send, SendJump send_jump, ReadOdometry read);
+  Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read);
 
 protected:
   bool eventFilter(QObject *object, QEvent *event) override;
@@ -48,13 +50,15 @@ private:
   void jumpInput(bool pressed, bool keyboard);
   void stop();
   void deactivateControls();
-  void sendCurrent();
+  void sendCurrent(bool drive, bool lift);
+  bool driving() const;
   void refreshOdometry();
   void refreshTargets();
   bool held(int key) const;
 
   SendCommand send_;
   SendJump send_jump_;
+  SendLift send_lift_;
   ReadOdometry read_;
   QSvgRenderer artwork_;
   QPixmap background_;
