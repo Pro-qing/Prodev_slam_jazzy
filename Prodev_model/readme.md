@@ -28,6 +28,8 @@ Prodev_model/
 │   └── initial_pose.py      # 初始姿态校验与生成高度计算
 ├── rviz/
 │   └── demo.rviz
+├── worlds/
+│   └── wheel_leg_imu.sdf
 └── launch/
     └── demo_launch.launch.py
 ```

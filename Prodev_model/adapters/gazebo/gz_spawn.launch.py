@@ -47,6 +47,16 @@ def _create_simulation_nodes(context):
         ],
         output='screen',
     )
+    imu_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='imu_bridge',
+        arguments=[
+            '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
+        ],
+        parameters=[{'override_frame_id': 'base_link'}],
+        output='screen',
+    )
     rsp_node = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -100,6 +110,7 @@ def _create_simulation_nodes(context):
             msg=f'Spawning wheel_leg_robot at z = {spawn_height:.6f} m'
         ),
         clock_bridge,
+        imu_bridge,
         rsp_node,
         gz_sim,
         spawn_robot,
