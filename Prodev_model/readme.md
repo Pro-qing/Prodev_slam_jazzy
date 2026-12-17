@@ -144,30 +144,147 @@ gz topic -e -n 1 -t /world/empty/model/wheel_leg_robot/joint_state
 
 导轨模式下，Gazebo 原生关节消息还包含 `initial_pose_test_rail`。与 ROS 2 对照时，按相同仿真时间戳和关节名匹配八个机器人关节，读取 `axis1.position`。导轨关节不进入 `/joint_states`。
 
-### 六秒蹲起实验
+### 实验设计
 
-确认两个控制器已激活，在第二个终端发送一次轨迹。`time_from_start` 是从轨迹开始累计的仿真时间，位置单位为 rad。第 2 秒和第 4 秒使用相同目标，使机器人保持蹲姿两秒，第 6 秒回到默认初始姿态。
+#### 实验目的
 
-```bash
-ros2 topic pub --once /leg_trajectory_controller/joint_trajectory \
-  trajectory_msgs/msg/JointTrajectory '
-joint_names: [left_hip_roll_joint, left_hip_pitch_joint, left_knee_pitch_joint,
-              right_hip_roll_joint, right_hip_pitch_joint, right_knee_pitch_joint]
-points:
-  - positions: [0.0, 0.60, -1.20, 0.0, 0.60, -1.20]
-    time_from_start: {sec: 2}
-  - positions: [0.0, 0.60, -1.20, 0.0, 0.60, -1.20]
-    time_from_start: {sec: 4}
-  - positions: [0.0, 0.45, -0.90, 0.0, 0.45, -0.90]
-    time_from_start: {sec: 6}'
+验证六个腿部位置指令能否按给定轨迹依次完成下蹲、保持和恢复，并确认 `/joint_states`、控制器反馈、TF 与 Gazebo 实际位姿反映同一运动。实验使用测试导轨约束机身，只评估腿部轨迹和状态反馈，不评估无导轨平衡能力。
+
+#### 实验条件与变量
+
+| 项目 | 设置 |
+|---|---|
+| 仿真环境 | ROS 2 Jazzy、Gazebo Harmonic，使用 `empty.sdf` 世界 |
+| 约束方式 | `pose_test_rail:=true`，机身只沿 Z 轴移动 |
+| 初始姿态 | 左右腿均为 Hip Roll `0.00`、Hip Pitch `0.45`、Knee Pitch `-0.90` rad |
+| 控制器 | `joint_state_broadcaster` 和 `leg_trajectory_controller` 均为 `active`，管理器频率为 100 Hz |
+| 配置 | 使用默认 `physical_params.yaml`、`joint_limits.yaml` 和 `controllers.yaml` |
+| 自变量 | 六个腿关节在 2、4、6 秒对应的目标位置 |
+| 观测量 | 关节参考值、反馈值与误差，机身高度、左右轮 TF，以及 Gazebo 原生关节状态 |
+
+保持上述条件不变，每次只发送一条轨迹。发送前确认仿真正在播放，轨迹话题有一个订阅者，且没有其他节点同时发送轨迹。
+
+#### 关节目标与运动时序
+
+关节顺序必须与 `controllers.yaml` 中 `leg_trajectory_controller.ros__parameters.joints` 完全一致。左右腿使用相同目标，轮子是被动关节，不包含在位置指令中。下表角度单位为 rad。
+
+| 关节 | 初始姿态 | 下蹲姿态 | 恢复姿态 | 配置限位 |
+|---|---:|---:|---:|---:|
+| `left_hip_roll_joint` | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
+| `left_hip_pitch_joint` | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
+| `left_knee_pitch_joint` | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
+| `right_hip_roll_joint` | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
+| `right_hip_pitch_joint` | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
+| `right_knee_pitch_joint` | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
+
+`time_from_start` 表示从轨迹开始累计的仿真时间。第 2 秒到达下蹲目标，第 4 秒再次指定同一目标以保持两秒，第 6 秒回到初始姿态。控制器在相邻轨迹点之间插值。
+
+| 轨迹时间 | 阶段 | Hip Roll（左右） | Hip Pitch（左右） | Knee Pitch（左右） |
+|---:|---|---:|---:|---:|
+| 开始 | 初始姿态 | 0.00 | 0.45 | -0.90 |
+| 2 s | 下蹲 | 0.00 | 0.60 | -1.20 |
+| 4 s | 保持蹲姿 | 0.00 | 0.60 | -1.20 |
+| 6 s | 恢复初始姿态 | 0.00 | 0.45 | -0.90 |
+
+#### 操作步骤
+
+1. 在启动仿真的终端加载 ROS 2 和工作区，然后启动带导轨的 Gazebo。若刚修改过模型包，先重新构建。
+
+   ```bash
+   source /opt/ros/jazzy/setup.bash
+   cd /ros2_ws
+   colcon build --symlink-install --packages-select prodev_model
+   source /ros2_ws/install/setup.bash
+   ros2 launch prodev_model gz_spawn.launch.py pose_test_rail:=true
+   ```
+
+   等待日志出现控制器成功激活信息，并确认 Gazebo 正在播放。
+
+2. 在宿主机另开终端进入同一个开发容器。
+
+   ```bash
+   docker exec -it prodev_jazzy_container bash
+   ```
+
+   在容器中检查控制器、指令订阅者、状态话题和仿真时钟。
+
+   ```bash
+   source /opt/ros/jazzy/setup.bash
+   source /ros2_ws/install/setup.bash
+   ros2 control list_controllers --claimed-interfaces
+   ros2 topic info /leg_trajectory_controller/joint_trajectory
+   ros2 topic info /joint_states --verbose
+   ros2 topic echo /joint_states --once
+   ros2 topic echo /clock --once
+   ```
+
+   两个控制器应为 `active`，轨迹话题应有一个订阅者，`/joint_states` 应只有 `joint_state_broadcaster` 一个发布者，消息应包含八个机器人关节。轮子应有状态接口，但不应出现在腿部位置指令接口中。
+
+3. 在单独的容器终端启动持续反馈观察和 Gazebo 原生关节状态流，再开一个终端观察左轮 TF。将 `left_wheel_link` 换成 `right_wheel_link` 可检查右轮。下面三个观察命令需要分别在终端中运行。
+
+   ```bash
+   ros2 topic echo /leg_trajectory_controller/controller_state
+   ```
+
+   ```bash
+   ros2 run tf2_ros tf2_echo base_link left_wheel_link
+   ```
+
+   ```bash
+   gz topic -e -t /world/empty/model/wheel_leg_robot/joint_state
+   ```
+
+   发送轨迹前，控制器反馈应接近初始关节角。观察 `reference.positions`、`feedback.positions` 和 `error.positions` 的变化。
+
+4. 回到已加载工作区的控制终端，发送一次包含全部六个腿关节的轨迹。
+
+   ```bash
+   ros2 topic pub --once /leg_trajectory_controller/joint_trajectory \
+     trajectory_msgs/msg/JointTrajectory '
+   joint_names: [left_hip_roll_joint, left_hip_pitch_joint, left_knee_pitch_joint,
+                 right_hip_roll_joint, right_hip_pitch_joint, right_knee_pitch_joint]
+   points:
+     - positions: [0.0, 0.60, -1.20, 0.0, 0.60, -1.20]
+       time_from_start: {sec: 2, nanosec: 0}
+     - positions: [0.0, 0.60, -1.20, 0.0, 0.60, -1.20]
+       time_from_start: {sec: 4, nanosec: 0}
+     - positions: [0.0, 0.45, -0.90, 0.0, 0.45, -0.90]
+       time_from_start: {sec: 6, nanosec: 0}'
+   ```
+
+5. 在初始姿态、蹲姿保持阶段和恢复后，分别查询机身位姿。
+
+   ```bash
+   gz model -m wheel_leg_robot -p
+   ```
+
+   分别记录命令前、轨迹 2 至 4 秒以及第 6 秒恢复并稳定后的机身高度。使用持续输出的 Gazebo 关节状态消息记录原生关节位置和时间戳。导轨模式下该消息还会包含 `initial_pose_test_rail`。对照 ROS 2 与 Gazebo 时，按同一仿真时间戳和关节名称比较八个机器人关节。观察完成后，在 Gazebo 状态流终端按 `Ctrl+C` 停止输出。
+
+#### 预期结果与判定
+
+根据默认几何参数，忽略接触形变时机身高度可由下式估算，其中 `r` 是轮半径，`z_hip` 是髋关节高度偏移，`L_1` 和 `L_2` 是大腿及小腿长度。
+
+```text
+z_base = r - z_hip + L_1 cos(q_hip) + L_2 cos(q_hip + q_knee)
 ```
 
-可在发送前另开已加载工作区的容器终端，分别运行以下命令观察关节反馈和轮心相对机身的位移。将 `left_wheel_link` 换成 `right_wheel_link` 可检查右轮。
+默认参数对应的预期值如下。`wheel_link` 的高度是轮心相对 `base_link` 的 TF Z 平移量。
 
-```bash
-ros2 topic echo /leg_trajectory_controller/controller_state --field feedback.positions --flow-style
-ros2 run tf2_ros tf2_echo base_link left_wheel_link
-```
+| 阶段 | 机身高度 | 轮心相对高度 |
+|---|---:|---:|
+| 初始姿态 | 约 0.501197 m | 约 -0.416197 m |
+| 下蹲并保持 | 约 0.468148 m | 约 -0.383148 m |
+| 恢复姿态 | 约 0.501197 m | 约 -0.416197 m |
+
+实验通过标准如下。
+
+- 六个腿关节按表中时序完成下蹲、两秒保持和恢复，左右腿方向一致。
+- 保持蹲姿时机身相对初始位置下降约 33 mm，恢复后回到接近初始高度。
+- 控制器反馈最终回到初始角度，六个关节的稳态绝对误差均小于 `0.01 rad`。
+- 左右轮 TF 随关节运动更新，ROS 2 反馈不包含导轨关节。
+- 两个控制器在轨迹结束后仍为 `active`，Gazebo 与 ROS 2 的同名关节反馈在对齐时间戳后相符。
+
+若控制器未激活、仿真时钟未推进、反馈停止或运动方向与目标不符，不要重复发送轨迹。先检查启动终端日志和上述控制接口。需要中止实验时，在启动终端按 `Ctrl+C` 结束仿真，再排查问题。
 
 ### 验收记录
 
