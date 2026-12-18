@@ -18,7 +18,7 @@ add_executable(teleop_ui src/main.cpp)
 target_link_libraries(teleop_ui teleop_console)
 ament_target_dependencies(teleop_ui rclcpp geometry_msgs nav_msgs std_msgs)
 install(TARGETS teleop_ui DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY doc/ DESTINATION share/${PROJECT_NAME}/doc)
+install(DIRECTORY doc launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

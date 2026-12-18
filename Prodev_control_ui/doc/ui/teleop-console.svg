@@ -1,8 +1,40 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="title description">
   <title id="title">车辆遥控 · Prodev 仿真车辆</title>
-  <desc id="description">按住 W 前进。线速度目标为 0.20 m/s，里程计实测为 +0.18 m/s。后退键右侧的跳越键可用鼠标或 J 发送一次跳越请求，空格停车。</desc>
+  <desc id="description">按住 W 前进。线速度目标为 0.20 m/s，里程计实测为 +0.18 m/s。按住 Q 上升、E 下降，松开停止升降。后退键右侧的跳越键可用鼠标或 J 发送一次跳越请求，空格停车。</desc>
   <defs>
+    <g id="key-raise">
+      <rect x="1" y="3" width="138" height="90" rx="12" fill="#d6ded3"/>
+      <rect x="1" y="1" width="138" height="89" rx="12" fill="#ffffff" stroke="#b9c6bb" stroke-width="1.5"/>
+      <path d="M14 44 H36 M25 37 V16 M16 25 L25 16 L34 25" fill="none" stroke="#185669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="96" y="15" width="28" height="25" rx="6" fill="#f3f5ee" stroke="#d5ded3"/>
+      <text x="110.0" y="33" fill="#596b63" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="13" font-weight="500" text-anchor="middle">Q</text>
+      <text x="16" y="73" fill="#185669" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="start">上升</text>
+    </g>
+    <g id="key-raise-on">
+      <rect x="1" y="3" width="138" height="90" rx="12" fill="#d6ded3"/>
+      <rect x="1" y="1" width="138" height="89" rx="12" fill="#096c80" stroke="#096c80" stroke-width="1.5"/>
+      <path d="M14 44 H36 M25 37 V16 M16 25 L25 16 L34 25" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="96" y="15" width="28" height="25" rx="6" fill="#238397" stroke="#75b3bf"/>
+      <text x="110.0" y="33" fill="#ffffff" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="13" font-weight="500" text-anchor="middle">Q</text>
+      <text x="16" y="73" fill="#ffffff" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="start">上升</text>
+    </g>
+    <g id="key-lower">
+      <rect x="1" y="3" width="138" height="90" rx="12" fill="#d6ded3"/>
+      <rect x="1" y="1" width="138" height="89" rx="12" fill="#ffffff" stroke="#b9c6bb" stroke-width="1.5"/>
+      <path d="M14 16 H36 M25 23 V44 M16 35 L25 44 L34 35" fill="none" stroke="#185669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="96" y="15" width="28" height="25" rx="6" fill="#f3f5ee" stroke="#d5ded3"/>
+      <text x="110.0" y="33" fill="#596b63" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="13" font-weight="500" text-anchor="middle">E</text>
+      <text x="16" y="73" fill="#185669" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="start">下降</text>
+    </g>
+    <g id="key-lower-on">
+      <rect x="1" y="3" width="138" height="90" rx="12" fill="#d6ded3"/>
+      <rect x="1" y="1" width="138" height="89" rx="12" fill="#096c80" stroke="#096c80" stroke-width="1.5"/>
+      <path d="M14 16 H36 M25 23 V44 M16 35 L25 44 L34 35" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="96" y="15" width="28" height="25" rx="6" fill="#238397" stroke="#75b3bf"/>
+      <text x="110.0" y="33" fill="#ffffff" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="13" font-weight="500" text-anchor="middle">E</text>
+      <text x="16" y="73" fill="#ffffff" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="start">下降</text>
+    </g>
     <g id="key-forward">
       <rect x="1" y="3" width="138" height="90" rx="12" fill="#d6ded3"/>
       <rect x="1" y="1" width="138" height="89" rx="12" fill="#ffffff" stroke="#b9c6bb" stroke-width="1.5"/>
@@ -92,6 +124,8 @@
       <text x="16" y="73" fill="#ffffff" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="600">请求已发送</text>
     </g>
     <g id="layout-slots">
+      <rect x="149" y="263" width="140" height="94" rx="0" fill="none" id="slot-raise"/>
+      <rect x="475" y="263" width="140" height="94" rx="0" fill="none" id="slot-lower"/>
       <rect x="312" y="263" width="140" height="94" rx="0" fill="none" id="slot-forward"/>
       <rect x="149" y="368" width="140" height="94" rx="0" fill="none" id="slot-left"/>
       <rect x="312" y="368" width="140" height="94" rx="0" fill="none" id="slot-stop"/>
@@ -192,10 +226,16 @@
       <line x1="322" y1="766" x2="322" y2="778" stroke="#c0cbbd" stroke-width="1"/>
       <text x="337" y="778" fill="#203c35" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="600">J</text>
       <text x="357" y="777" fill="#596b63" font-family="Noto Sans CJK SC, Source Han Sans SC, Microsoft YaHei, sans-serif" font-size="14">跳越</text>
-      <text x="1234" y="777" fill="#596b63" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="400" text-anchor="end">/cmd_vel · /cmd_jump</text>
+      <line x1="400" y1="766" x2="400" y2="778" stroke="#c0cbbd"/>
+      <text x="415" y="777" fill="#185669" font-family="Noto Sans CJK SC, sans-serif" font-size="14">Q 上升　E 下降</text>
+      <line x1="533" y1="766" x2="533" y2="778" stroke="#c0cbbd"/>
+      <text x="548" y="777" fill="#596b63" font-family="Noto Sans CJK SC, sans-serif" font-size="14">线速度 ↑ 加 ↓ 减　角速度 ← 减 → 加</text>
+      <text x="1234" y="777" fill="#596b63" font-family="IBM Plex Mono, DejaVu Sans Mono, monospace" font-size="14" font-weight="400" text-anchor="end">/cmd_vel · /cmd_lift · /cmd_jump</text>
     </g>
   </g>
   <g id="example-forward">
+    <use x="149" y="263" xlink:href="#key-raise"/>
+    <use x="475" y="263" xlink:href="#key-lower"/>
     <use x="312" y="263" xlink:href="#key-forward-on"/>
     <use x="149" y="368" xlink:href="#key-left"/>
     <use x="312" y="368" xlink:href="#key-stop"/>

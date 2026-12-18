@@ -41,6 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-jazzy-robot-state-publisher \
     ros-jazzy-joint-state-publisher \
     ros-jazzy-joint-state-publisher-gui \
+    ros-jazzy-effort-controllers \
     ros-jazzy-xacro \
     ros-jazzy-tf2-ros \
     ros-jazzy-tf2-tools \

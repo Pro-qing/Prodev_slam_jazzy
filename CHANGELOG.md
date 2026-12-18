@@ -2,9 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.4-pre] - 2026-12-15
+## [0.1.1-pre] - 2026-12-17
 
 ### Added
+- Add a Gazebo IMU sensor to `base_link` at 100 Hz, publish `sensor_msgs/msg/Imu` on `/imu` through `ros_gz_bridge` with ROS frame ID `base_link`, and provide `wheel_leg_imu.sdf` for IMU simulation.
+
+### Changed
+- Expand the `prodev_model` README with the control experiment design, operating procedure, observation metrics, expected results, and acceptance criteria.
+- Verify positive and negative effort commands for both Gazebo wheel joints. Confirm the corresponding position and velocity responses, with wheel velocity returning to approximately zero after a zero-effort command.
+
+## [0.1.0] - 2026-12-16
+
+### Added
+- Enhanced `prodev_control_ui` with body height control, keyboard-based speed adjustment, and standalone ROS 2 launch support.
+- Added the `/cmd_lift` topic to support simultaneous driving and body height adjustment.
+- Add independent project and ROS package version checks, a Docker release test suite and automatic tagging and publication after a verified release PR merges.
 - Add the initial `prodev_control` package skeleton and motion-control design documentation.
 - Reserve module directories for state estimation, control algorithms, controllers, ROS 2 nodes, configuration, launch files, and tests without adding runtime control code.
 - Add a parameterized URDF/Xacro model of a two-wheeled legged robot in `prodev_model`.
