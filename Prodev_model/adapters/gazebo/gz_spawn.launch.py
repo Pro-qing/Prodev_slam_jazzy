@@ -82,6 +82,7 @@ def _create_simulation_nodes(context):
         arguments=[
             'joint_state_broadcaster',
             'leg_trajectory_controller',
+            'wheel_effort_controller',
             '-c', '/controller_manager',
             '--param-file', controllers_file,
             '--activate-as-group',

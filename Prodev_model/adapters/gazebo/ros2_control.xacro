@@ -24,6 +24,11 @@
 
     <joint name="${side}_wheel_joint">
 
+      <command_interface name="effort">
+        <param name="min">${-limits['wheel']['effort']}</param>
+        <param name="max">${limits['wheel']['effort']}</param>
+      </command_interface>
+
       <state_interface name="position"/>
       <state_interface name="velocity"/>
 
