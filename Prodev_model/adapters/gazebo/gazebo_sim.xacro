@@ -13,6 +13,16 @@
   <xacro:wheel_leg_gazebo_physics prefix="left"/>
   <xacro:wheel_leg_gazebo_physics prefix="right"/>
 
+  <gazebo reference="base_link">
+    <sensor name="imu_sensor" type="imu">
+      <pose>0 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <visualize>false</visualize>
+      <topic>/imu</topic>
+    </sensor>
+  </gazebo>
+
   <!-- Gazebo 与 ros2_control 的仿真接口 -->
   <gazebo>
     <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">

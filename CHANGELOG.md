@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.1-pre] - 2026-12-17
+
+### Added
+- Add a Gazebo IMU sensor to `base_link` at 100 Hz, publish `sensor_msgs/msg/Imu` on `/imu` through `ros_gz_bridge` with ROS frame ID `base_link`, and provide `wheel_leg_imu.sdf` for IMU simulation.
+
+### Changed
+- Expand the `prodev_model` README with the control experiment design, operating procedure, observation metrics, expected results, and acceptance criteria.
+- Verify positive and negative effort commands for both Gazebo wheel joints. Confirm the corresponding position and velocity responses, with wheel velocity returning to approximately zero after a zero-effort command.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

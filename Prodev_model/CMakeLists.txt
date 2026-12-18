@@ -12,6 +12,7 @@ install(DIRECTORY
   launch
   rviz
   adapters
+  worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
