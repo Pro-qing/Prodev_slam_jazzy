@@ -2,6 +2,15 @@
 
 本项目的所有重要变更都将记录在此文件中。
 
+## [0.1.1-pre] - 2026-12-17
+
+### 新增
+- 在 `base_link` 上配置 100 Hz Gazebo IMU 传感器，通过 `ros_gz_bridge` 将 `sensor_msgs/msg/Imu` 发布到 `/imu`，ROS 消息的 `frame_id` 设为 `base_link`，并新增 IMU 仿真世界 `wheel_leg_imu.sdf`。
+
+### 变更
+- 扩展 `prodev_model` README，补充控制实验设计、操作步骤、观测指标、预期结果和验收标准。
+- 在 Gazebo 中测试左右轮的正、反向力矩指令，确认对应关节的位置和速度响应，并观察到发送零力矩指令后轮速回到约零。
+
 ## [0.1.0] - 2026-12-16
 
 ### 新增
