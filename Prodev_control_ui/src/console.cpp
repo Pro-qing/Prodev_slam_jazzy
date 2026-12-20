@@ -47,6 +47,9 @@ protected:
       element += "-on";
     }
     art_.render(&painter, element, QRectF(rect()).adjusted(1, 1, -1, -1));
+    if (!isEnabled()) {
+      painter.fillRect(rect().adjusted(1, 1, -1, -1), QColor(243, 243, 236, 170));
+    }
     if (hasFocus()) {
       painter.setPen(QPen(QColor("#42695e"), 1, Qt::DashLine));
       painter.drawRoundedRect(rect().adjusted(3, 3, -3, -4), 9, 9);
@@ -81,9 +84,10 @@ QString signedSpeed(double speed) {
 
 }  // namespace
 
-Console::Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read)
+Console::Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read,
+                 bool jump_enabled)
     : send_(std::move(send)), send_jump_(std::move(send_jump)), send_lift_(std::move(send_lift)),
-      read_(std::move(read)),
+      read_(std::move(read)), jump_enabled_(jump_enabled),
       artwork_(QStringLiteral(":/teleop-console.svg")) {
   setWindowTitle("车辆遥控 · Prodev");
   setMinimumSize(800, 500);
@@ -97,6 +101,10 @@ Console::Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadO
     connect(button, &QAbstractButton::released, this, [this, key = binding.key] { input(key, false, false); });
   }
   auto *jump = buttons_.at(Qt::Key_J);
+  jump->setEnabled(jump_enabled_);
+  if (!jump_enabled_) {
+    jump->setToolTip(QStringLiteral("轮腿仿真暂未接入跳跃控制"));
+  }
   jump_feedback_timer_.setSingleShot(true);
   jump_feedback_timer_.setInterval(750);
   connect(&jump_feedback_timer_, &QTimer::timeout, jump, [jump] { jump->setChecked(false); });
@@ -104,8 +112,9 @@ Console::Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadO
   status_->setAlignment(Qt::AlignCenter);
   command_ = addLabel("command", "当前指令", 24, false, "#b9e8ca");
   command_->setText("停车");
-  linear_reading_ = addLabel("linear-reading", "实测线速度 (m/s)", 54, true, "#203c35");
-  angular_reading_ = addLabel("angular-reading", "实测角速度 (rad/s)", 54, true, "#203c35");
+  linear_reading_ = addLabel("linear-reading", "实测线速度 (m/s)", 42, true, "#203c35");
+  angular_reading_ = addLabel("angular-reading", "实测角速度 (rad/s)", 42, true, "#203c35");
+  height_reading_ = addLabel("height-reading", "机身高度 (m)", 42, true, "#203c35");
   linear_target_ = addLabel("linear-target", "目标线速度", 22, true, "#087b67");
   angular_target_ = addLabel("angular-target", "目标角速度", 22, true, "#087b67");
   linear_slider_ = addSlider("linear-slider", "目标线速度 (m/s)", 50, 20);
@@ -172,6 +181,9 @@ bool Console::driving() const {
 }
 
 void Console::jumpInput(bool pressed, bool keyboard) {
+  if (!jump_enabled_) {
+    return;
+  }
   const bool was_held = jump_key_held_ || jump_button_held_;
   (keyboard ? jump_key_held_ : jump_button_held_) = pressed;
   if (pressed && !was_held && !space_held_ && !stop_button_held_) {
@@ -271,6 +283,9 @@ void Console::refreshOdometry() {
   }
   linear_reading_->setText(fresh ? signedSpeed(sample->linear) : QStringLiteral("—"));
   angular_reading_->setText(fresh ? signedSpeed(sample->angular) : QStringLiteral("—"));
+  height_reading_->setText(fresh && std::isfinite(sample->height)
+                               ? QString::asprintf("%.3f m", sample->height)
+                               : QStringLiteral("—"));
 }
 
 bool Console::eventFilter(QObject *object, QEvent *event) {

@@ -26,6 +26,7 @@ int main(int argc, char **argv) {
   std::signal(SIGTERM, requestClose);
   QApplication app(argc, argv);
   auto node = std::make_shared<rclcpp::Node>("teleop_ui");
+  const bool jump_enabled = node->declare_parameter<bool>("enable_jump", true);
   auto publisher = node->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", rclcpp::QoS(1));
   auto jump_publisher = node->create_publisher<std_msgs::msg::Empty>(
       "/cmd_jump", rclcpp::QoS(1).reliable().durability_volatile());
@@ -38,7 +39,8 @@ int main(int argc, char **argv) {
       [&](nav_msgs::msg::Odometry::ConstSharedPtr message) {
         const auto &twist = message->twist.twist;
         std::lock_guard<std::mutex> lock(odom_mutex);
-        latest = OdometrySample{twist.linear.x, twist.angular.z, std::chrono::steady_clock::now()};
+        latest = OdometrySample{twist.linear.x, twist.angular.z, std::chrono::steady_clock::now(),
+                                message->pose.pose.position.z};
       });
   prodev_control_ui::Console window(
       [&](double forward, double turn) {
@@ -56,7 +58,8 @@ int main(int argc, char **argv) {
       [&] {
         std::lock_guard<std::mutex> lock(odom_mutex);
         return latest;
-      });
+      },
+      jump_enabled);
   rclcpp::executors::SingleThreadedExecutor executor;
   executor.add_node(node);
   std::thread ros_thread([&executor] { executor.spin(); });

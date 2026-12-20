@@ -1,73 +1,59 @@
 # Prodev Control
 
-`prodev_control` 当前实现固定腿姿下的轮腿机器人零速自平衡。平衡节点使用 IMU 姿态和左右轮速度估算状态，通过俯仰 PD 与速度 PI 串级控制发布左右轮力矩。
+`prodev_control` 为轮腿模型提供俯仰平衡、前进速度和转向控制。节点订阅 IMU、关节状态、速度与升降指令，发布左右轮力矩、腿部关节轨迹和里程计。跳跃控制尚未实现。
 
-本包通过 `prodev_model` 启动 Gazebo empty 世界。专用启动入口使用 Gazebo server-only 模式，不打开 Gazebo GUI、RViz 或 Qt 窗口。当前实现不包含遥控、转向、里程计和腿部动作。
+## 运行
 
-## 目录结构
-
-```text
-Prodev_control/
-├── config/balance.yaml
-├── doc/
-│   ├── 方案.md
-│   └── 平衡器实现说明.md
-├── include/prodev_control/
-│   ├── common/balance_types.hpp
-│   ├── controller/balance_controller.hpp
-│   └── estimator/state_estimator.hpp
-├── launch/balance_empty.launch.py
-├── worlds/empty_with_imu.sdf
-├── src/
-│   ├── controller/balance_controller.cpp
-│   ├── estimator/state_estimator.cpp
-│   └── nodes/balance_controller_node.cpp
-└── test/balance_core_test.cpp
-```
-
-## 环境与构建
-
-需要 ROS 2 Jazzy、Gazebo Harmonic、`ros_gz` 和工作区中的 `prodev_model`。在开发容器中执行：
+推荐在项目 Docker 开发容器中，从 `/ros2_ws` 启动完整系统。启动 Gazebo 空白世界、平衡控制、Gazebo GUI 和遥控 UI，并关闭跳跃控件。
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 cd /ros2_ws
-colcon build --packages-up-to prodev_control --symlink-install
+colcon build --packages-up-to prodev_control_ui Prodev_bringup --symlink-install
 source install/setup.bash
+ros2 launch Prodev_bringup wheel_leg_control.launch.py
 ```
 
-如果从宿主机使用 Docker 开发模式，启动容器时使用 `scripts/docker_run.sh --dev`。该模式会挂载 `Prodev_control` 源码。
+`W/S` 驾驶，`A/D` 转向，`Q/E` 调整目标机身高度，空格停车。速度滑块上限为 `0.50 m/s` 和 `1.50 rad/s`。单独运行 `ros2 launch prodev_control balance_empty.launch.py` 会启动无 GUI 的平衡仿真。
 
-## 自动化测试
+## 控制与安全
+
+- 速度目标来自 `/cmd_vel`，控制器限幅为 `±0.50 m/s` 和 `±1.50 rad/s`。差速轮速估算偏航速度，由差分轮力矩实现转向。
+- `cmd_vel` 超过 250 ms 未更新时回到零速平衡。
+- `/cmd_lift` 的 `1` / `-1` / `0` 分别表示上升、下降和停止调节。机身高度按 `0.02 m/s` 调整，目标范围为 `0.468–0.545 m`。
+- 升降只在驾驶目标为零且车轮停稳后启动。升降期间暂停速度 PI、保持俯仰平衡并拒绝驾驶目标。松开 Q/E 后保持当前高度，待左右腿都到达目标姿态后恢复驾驶。
+- `/odom` 的线速度与角速度由轮速估算。`pose.pose.position.z` 根据左右腿关节角的正运动学估算，假设双腿对称且车轮接触平坦地面。
+- 发生反馈超时、倾角越界或轮速超限时，控制器清零力矩并请求暂停 Gazebo。
+- 容器内短时空白世界测试已确认 `/odom`、直行、转向与高度反馈均有输出。升降至最大高度时观察到最高约 `0.87 m/s` 的估算速度，松开后仍有残余滚动，因此高度变化下的动态平衡尚未通过验证，操作时需谨慎。
+
+`pitch_trim_height_gain_rad_per_m` 可用于校准不同机身高度下的平衡角偏置，默认值为 `0.0`。当前自动测试验证了控制器混合、速度估算、逆运动学边界和 UI 输入。短时仿真已观察到驾驶和转向响应，但升降后的持续滚动说明高度补偿与升降动态仍需调参。抗扰、重复运行和 GUI 联调尚未验证。
+
+## 主要接口与配置
+
+| 方向 | ROS 2 接口 | 说明 |
+| --- | --- | --- |
+| 输入 | `/imu` · `sensor_msgs/msg/Imu` | 机身姿态与俯仰角速度 |
+| 输入 | `/joint_states` · `sensor_msgs/msg/JointState` | 轮速和两侧腿关节反馈 |
+| 输入 | `/cmd_vel` · `geometry_msgs/msg/Twist` | `linear.x` 为前进速度，`angular.z` 为偏航速度 |
+| 输入 | `/cmd_lift` · `std_msgs/msg/Int8` | 升降方向 |
+| 输出 | `/wheel_effort_controller/commands` · `std_msgs/msg/Float64MultiArray` | 左右轮力矩 |
+| 输出 | `/leg_trajectory_controller/joint_trajectory` · `trajectory_msgs/msg/JointTrajectory` | 对称腿姿轨迹 |
+| 输出 | `/odom` · `nav_msgs/msg/Odometry` | 线速度、偏航速度、平面里程计和估算机身高度 |
+| 服务 | `/world/empty/control` · `ros_gz_interfaces/srv/ControlWorld` | 启动和故障暂停 Gazebo |
+
+参数位于 `config/balance.yaml`，包括平衡增益、轮距、运动限幅、命令超时、腿长和机身高度范围。平衡参数可通过 `balance_params:=/path/to/file.yaml` 覆盖。模型几何参数需与 `prodev_model/config/physical_params.yaml` 保持一致。
+
+## 构建与测试
+
+在 Docker 容器内执行以下命令。
 
 ```bash
 cd /ros2_ws
-colcon test --packages-select prodev_control --event-handlers console_direct+
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-up-to prodev_control_ui Prodev_bringup --symlink-install
+source install/setup.bash
+colcon test --packages-select prodev_control prodev_control_ui Prodev_bringup --return-code-on-test-failure
 colcon test-result --verbose
 ```
 
-单元测试覆盖四元数俯仰角、轮速估算、非法输入、控制器阻尼、速度积分和力矩限幅。
-
-## 无界面运行
-
-```bash
-source /ros2_ws/install/setup.bash
-ros2 launch prodev_control balance_empty.launch.py
-```
-
-Gazebo 以 `-s empty_with_imu.sdf` 启动，世界初始暂停。该空世界包含地面、IMU 与 Gazebo 运行所需系统。控制器和话题接口就绪后，控制节点解除暂停，并在收到第一组有效传感器状态后接管。发生反馈异常或倾角越界时，节点清零轮力矩、记录故障并请求暂停 Gazebo。
-
-调参时可复制 `config/balance.yaml`，再通过 launch 参数选择副本：
-
-```bash
-ros2 launch prodev_control balance_empty.launch.py \
-  balance_params:=/tmp/balance_tuning.yaml
-```
-
-首次运行应核对 IMU 倾角方向和轮力矩方向。当前增益已通过一次约 34 秒无界面静态运行检查，扰动恢复和重复仿真仍需后续验证。
-
-## 参数和接口
-
-主要参数位于 `config/balance.yaml`，包括轮半径、平衡角、控制频率、PD/PI 增益、速度积分限幅、力矩上限、反馈超时、倾角故障阈值和轮速故障阈值。
-
-节点订阅 `/imu` 与 `/joint_states`，发布 `/wheel_effort_controller/commands`，使用 `/world/empty/control` 服务暂停和解除暂停。完整设计背景、实现理由和调参步骤见[平衡器实现说明](doc/平衡器实现说明.md)，架构及后续阶段见[运动控制方案](doc/方案.md)。
+单元测试覆盖四元数与轮速估算、差分转向力矩、平衡控制、腿部高度逆运动学、UI 高度反馈和整合启动时的跳跃禁用。

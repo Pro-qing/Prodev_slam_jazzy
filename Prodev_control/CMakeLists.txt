@@ -9,13 +9,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(trajectory_msgs REQUIRED)
 find_package(ros_gz_interfaces REQUIRED)
 
 add_library(balance_core
   src/estimator/state_estimator.cpp
   src/controller/balance_controller.cpp
+  src/kinematics/leg_kinematics.cpp
 )
 target_include_directories(balance_core
   PUBLIC
@@ -28,8 +32,11 @@ add_executable(balance_controller_node src/nodes/balance_controller_node.cpp)
 target_link_libraries(balance_controller_node balance_core)
 ament_target_dependencies(balance_controller_node
   rclcpp
+  geometry_msgs
+  nav_msgs
   sensor_msgs
   std_msgs
+  trajectory_msgs
   ros_gz_interfaces
 )
 target_compile_options(balance_controller_node PRIVATE -Wall -Wextra -Wpedantic)
@@ -47,7 +54,7 @@ install(FILES readme.md DESTINATION share/${PROJECT_NAME})
 
 ament_export_targets(export_balance_core HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
-ament_export_dependencies(rclcpp sensor_msgs std_msgs ros_gz_interfaces)
+ament_export_dependencies(rclcpp geometry_msgs nav_msgs sensor_msgs std_msgs trajectory_msgs ros_gz_interfaces)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

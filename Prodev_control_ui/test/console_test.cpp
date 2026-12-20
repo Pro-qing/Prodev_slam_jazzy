@@ -276,22 +276,42 @@ TEST_F(Driving, SeparatesSetpointsFromFeedbackAndRecoversFromTimeout) {
   auto *state = window.findChild<QLabel *>("status");
   auto *linear = window.findChild<QLabel *>("linear-reading");
   auto *angular = window.findChild<QLabel *>("angular-reading");
-  ASSERT_TRUE(state && linear && angular);
+  auto *height = window.findChild<QLabel *>("height-reading");
+  ASSERT_TRUE(state && linear && angular && height);
   EXPECT_EQ(state->text(), QStringLiteral("等待里程计"));
   EXPECT_EQ(linear->text(), QStringLiteral("—"));
-  feedback = OdometrySample{.18, -.3, std::chrono::steady_clock::now()};
+  EXPECT_EQ(height->text(), QStringLiteral("—"));
+  feedback = OdometrySample{.18, -.3, std::chrono::steady_clock::now(), .501};
   QTest::qWait(80);
   EXPECT_EQ(linear->text(), "+0.18");
   EXPECT_EQ(angular->text(), "-0.30");
+  EXPECT_EQ(height->text(), "0.501 m");
   EXPECT_EQ(state->text(), QStringLiteral("里程计在线"));
   feedback->received -= 1100ms;
   QTest::qWait(80);
   EXPECT_EQ(state->text(), QStringLiteral("里程计未更新"));
   EXPECT_EQ(angular->text(), QStringLiteral("—"));
-  feedback = OdometrySample{-.03, .12, std::chrono::steady_clock::now()};
+  feedback = OdometrySample{-.03, .12, std::chrono::steady_clock::now(), .498};
   QTest::qWait(80);
   EXPECT_EQ(linear->text(), "-0.03");
   EXPECT_EQ(angular->text(), "+0.12");
+  EXPECT_EQ(height->text(), "0.498 m");
+}
+
+TEST(DisabledJump, IntegratedLaunchCanDisableButtonAndJKey) {
+  int jumps = 0;
+  Console window([](double, double) {}, [&] { ++jumps; }, [](std::int8_t) {}, [] {
+    return std::optional<OdometrySample>{};
+  }, false);
+  window.show();
+  window.activateWindow();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&window));
+  auto *jump = window.findChild<QAbstractButton *>("jump");
+  ASSERT_TRUE(jump);
+  EXPECT_FALSE(jump->isEnabled());
+  QTest::keyClick(&window, Qt::Key_J);
+  QTest::mouseClick(jump, Qt::LeftButton);
+  EXPECT_EQ(jumps, 0);
 }
 
 TEST_F(Driving, JumpIsOneShotUntilBothKeyboardAndMouseAreReleased) {

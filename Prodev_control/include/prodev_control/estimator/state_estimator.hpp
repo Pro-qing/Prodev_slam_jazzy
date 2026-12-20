@@ -9,7 +9,7 @@ class StateEstimator
 {
 
 public:
-    explicit StateEstimator(double wheel_radius_m);
+    explicit StateEstimator(double wheel_radius_m, double wheel_track_width_m = 0.30);
 
     bool estimate(
         double qx,
@@ -24,6 +24,7 @@ public:
 
 private:
     double wheel_radius_m_;
+    double wheel_track_width_m_;
 
 };
 
