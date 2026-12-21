@@ -1,5 +1,5 @@
 # Copyright 2026 Prodev Maintainer
-##
+#
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
 # in the Software without restriction, including without limitation the rights
@@ -17,39 +17,38 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-"""Start the legacy simulation stack."""
+"""Start the wheel-leg robot simulation."""
 
-import os
-
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    simulation_dir = get_package_share_directory('Prodev_simulation')
-
-    use_sim_time = LaunchConfiguration('use_sim_time', default='true')
-
-    # Start simulation (Gazebo + robot + sensors)
-    simulation_launch = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(simulation_dir, 'launch', 'gazebo_sim.launch.py')
-        ),
+    model_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('prodev_model'),
+            'adapters', 'gazebo', 'gz_spawn.launch.py',
+        ])),
         launch_arguments={
-            'use_sim_time': use_sim_time,
-        }.items()
+            'pose_test_rail': LaunchConfiguration('pose_test_rail'),
+            'gz_args': LaunchConfiguration('gz_args'),
+        }.items(),
     )
-
-    # TODO: add SLAM, navigation, sensor_tf and other subsystem launches here
 
     return LaunchDescription([
         DeclareLaunchArgument(
-            'use_sim_time',
-            default_value='true',
-            description='Use simulation clock if true'
+            'pose_test_rail',
+            default_value='false',
+            choices=['true', 'false'],
+            description='Keep the wheel-leg body upright on a vertical test rail',
         ),
-        simulation_launch,
+        DeclareLaunchArgument(
+            'gz_args',
+            default_value='-r empty.sdf',
+            description='Arguments passed to Gazebo Sim',
+        ),
+        model_launch,
     ])

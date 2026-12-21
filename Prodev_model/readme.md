@@ -1,128 +1,128 @@
-# 创建轮腿模型
+# Building the Wheel-Leg Model
 
-## 初步结构设计
-```
+> English | [简体中文](readme_CN.md) | [Project README](../README.md)
+
+## Initial Structure
+
+~~~text
 Prodev_model/
-├── config/                  # 关节名、限位、初始姿态、惯量/尺寸参数表（YAML）
+├── config/                  # Joint names, limits, initial pose, inertia and dimensions (YAML)
 │   ├── joint_limits.yaml
 │   ├── physical_params.yaml
-│   └── controllers.yaml     # 控制器类型、关节顺序、指令与状态接口
-├── urdf/                    # 核心通用模型（URDF / Xacro）
-│   ├── common_macros.xacro  # 箱体和圆柱体的惯量宏
-│   ├── leg_module.xacro     # 单腿连杆、关节与轮子
-│   └── wheel_leg.urdf.xacro # 顶层装配入口（通过参数控制对称/自由度/传感器）
-├── meshes/                  # 视觉与碰撞网格（STL / OBJ / DAE）
+│   └── controllers.yaml     # Controller types, joint order, command and state interfaces
+├── urdf/                    # Core reusable model (URDF / Xacro)
+│   ├── common_macros.xacro  # Inertia macros for boxes and cylinders
+│   ├── leg_module.xacro     # Single leg links, joints, and wheel
+│   └── wheel_leg.urdf.xacro # Top-level assembly entry (parameters control symmetry, DOFs, and sensors)
+├── meshes/                  # Visual and collision meshes (STL / OBJ / DAE)
 │   ├── visual/
 │   └── collision/
-├── adapters/                # 各仿真器专用导出或补充层（按需扩充）
-│   ├── mujoco/              # 生成或维护的 MJCF（.xml）及接触/执行器配置
-│   ├── gazebo/              # Gazebo 仿真适配
-│   │   ├── gazebo_sim.xacro       # 轮地接触参数、控制插件与可选测试导轨
-│   │   ├── gz_spawn.launch.py     # 启动仿真、生成模型、桥接时钟并激活控制器
-│   │   ├── wheel_leg_gazebo.xacro # Gazebo 模型入口
-│   │   └── ros2_control.xacro     # 六个腿关节的位置指令和八个关节的状态接口
-│   └── isaac/               # Isaac Sim 转换脚本或 USD/配置说明
-├── scripts/                 # 模型校验、xacro 展开、转换与自检脚本
+├── adapters/                # Simulator-specific exports or additions (extend as needed)
+│   ├── mujoco/              # Generated or maintained MJCF (.xml) and contact/actuator settings
+│   ├── gazebo/              # Gazebo simulation adapter
+│   │   ├── gazebo_sim.xacro       # Wheel contact, control plugins, and optional test rail
+│   │   ├── gz_spawn.launch.py     # Starts simulation, spawns the model, bridges clock, activates controllers
+│   │   ├── wheel_leg_gazebo.xacro # Gazebo model entry
+│   │   └── ros2_control.xacro     # Position commands for six leg joints and state interfaces for eight joints
+│   └── isaac/               # Isaac Sim conversion scripts or USD/configuration notes
+├── scripts/                 # Model validation, xacro expansion, conversion, and checks
 │   └── check_model.py
 ├── prodev_model/
-│   └── initial_pose.py      # 初始姿态校验与生成高度计算
+│   └── initial_pose.py      # Initial pose validation and spawn-height calculation
 ├── rviz/
 │   └── demo.rviz
 ├── worlds/
 │   └── wheel_leg_imu.sdf
 └── launch/
     └── demo_launch.launch.py
-```
+~~~
 
-## 搭建通用模型时的 4 个关键原则
+## Four Principles for a Reusable Model
 
-参数集中化（Xacro + YAML）
+### Centralize Parameters with Xacro and YAML
 
-    把腿长、轮径、轴距、各部件质量、关节限位写在 config/*.yaml 或 Xacro 属性中，不要把魔数散落在各个 .xacro 文件里。
+Keep leg length, wheel diameter, track width, component mass, and joint limits in `config/*.yaml` or Xacro properties. Avoid scattering magic numbers across `.xacro` files.
 
-    轮腿式机器人通常左右对称，用参数控制 left / right 和符号（dir），改尺寸或质量时只需改一处。
+Wheel-leg robots are usually symmetric left to right. Use parameters for `left` / `right` and direction (`dir`) so dimensions or masses can be changed in one place.
 
-明确约定坐标系与关节方向
+### Define Coordinate Frames and Joint Directions
 
-    统一遵循 REP 103 坐标系约定（前 +X、左 +Y、上 +Z），并把每个关节的旋转轴方向（如绕 +Y 俯仰/滚转）写进注释或 joint_limits.yaml。
+Follow REP 103 consistently: +X forward, +Y left, and +Z up. Document each joint's rotation axis, such as pitch or roll about +Y, in comments or `joint_limits.yaml`.
 
-    轮子旋转轴朝向务必与后续轮速里程计、轮力矩映射保持一致，否则后面接仿真器时极易出现反向。
+The wheel rotation axis must agree with later wheel odometry and torque mapping. Otherwise, the direction can easily be reversed when the model is connected to a simulator.
 
-Visual 与 Collision 分离
+### Separate Visual and Collision Geometry
 
-    visual 可以使用细节更丰富的网格或外观材质；collision 尽量用简单基元（box / cylinder / sphere）或精简凸包（convex hull）。
+Visual geometry can use detailed meshes and materials. Collision geometry should use simple primitives such as boxes, cylinders, or spheres, or a reduced convex hull.
 
-    轮腿跳跃和触地碰撞时，精简碰撞体不仅求解更快、更不容易穿模或抖动，也更容易在不同物理引擎中保持一致表现。
+For wheel-leg jumping and ground contact, simplified collision geometry solves faster, reduces mesh penetration and jitter, and makes behavior more consistent across physics engines.
 
-先做最小可动骨架，再补细节与传感器
+### Start with the Minimum Movable Skeleton
 
-    第一版先把 base_link、左右腿连杆、左右轮子以及必要的质量/惯量搭出来，能顺利生成 URDF、查看 tf2 树和关节运动范围即可；等跑通基础站立、蹲起和跳跃原型后，再逐步加入 IMU、相机/雷达等传感器模块。
+The first version should include `base_link`, left and right leg links, both wheels, and the required mass and inertia. It should generate valid URDF, show the tf2 tree, and expose joint ranges. Add IMU, camera, LiDAR, and other sensor modules after basic standing, squatting, and a jump prototype work.
 
-## 接入各类仿真器的衔接方式
+## Connecting to Simulators
 
-- 接 Gazebo：直接复用 urdf/wheel_leg.urdf.xacro，在 adapters/gazebo/ 中补充仿真所需的物理参数、控制器配置或传感器挂载。
+- **Gazebo:** Reuse `urdf/wheel_leg.urdf.xacro`. Add simulation physics, controller configuration, and sensor mounts under `adapters/gazebo/`.
+- **MuJoCo:** Generate or write `adapters/mujoco/*.xml` (MJCF) from the same geometry and inertia parameters. Configure `solref` / `solimp`, friction, and actuator parameters for stable jumping contact.
+- **Isaac Sim:** Import or convert the URDF and meshes. Check mass, inertia, joint drive settings, and USD hierarchy names against the core model.
 
-- 接 MuJoCo：以同一份几何与惯量参数为基础生成或编写 adapters/mujoco/*.xml（MJCF），并在其中配置适合跳跃接触求解的 solref / solimp / 摩擦与执行器（actuator）参数。
+## View the Wheel-Leg Model in RViz 2
 
-- 接 Isaac Sim：从 URDF/网格导入或转换，重点核对质量、惯量、关节驱动器参数与 USD 层级命名是否与核心模型一致。
+From the host at the repository root, start a development container with GUI support. If already inside the container, run the container commands directly.
 
-
-## 在 RViz 2 中查看轮腿模型
-
-在宿主机的仓库根目录启动支持图形界面的开发容器。如果已经进入该容器，直接执行容器内的命令。
-
-```bash
+~~~bash
 bash scripts/docker_run.sh --gui --dev
-```
+~~~
 
-首次使用或新增启动文件、控制器配置、RViz 配置后，在容器内构建模型包。
+On first use, or after adding a launch file, controller configuration, or RViz configuration, build the model package in the container.
 
-```bash
+~~~bash
 cd /ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install --packages-select prodev_model
-```
+~~~
 
-在同一个终端加载工作区并启动预览。
+Source the workspace in the same terminal and start the preview.
 
-```bash
+~~~bash
 source /ros2_ws/install/setup.bash
 ros2 launch prodev_model demo_launch.launch.py
-```
+~~~
 
-这条命令会打开 **RViz 2** 和 **Joint State Publisher** 两个窗口。RViz 自动加载 `demo.rviz`，以 `base_link` 为固定坐标系显示模型。
+The command opens **RViz 2** and **Joint State Publisher**. RViz loads `demo.rviz` and displays the model with `base_link` as its fixed frame.
 
-**验证左膝联动**时，只拖动 `left_knee_pitch_joint` 滑块。左小腿应绕膝盖转动，左轮随小腿移动，机身、左大腿和右腿保持原姿态。查看完毕后，在启动终端按 `Ctrl+C` 退出。
+To **verify the left-knee linkage**, move only the `left_knee_pitch_joint` slider. The left shank should rotate around the knee, the left wheel should move with the shank, and the body, left thigh, and right leg should remain in place. Press `Ctrl+C` in the launch terminal when finished.
 
-## 检查 RViz 与 Gazebo 的初始姿态
+## Check Initial Poses in RViz and Gazebo
 
-两个启动文件共用 `config/physical_params.yaml` 的 `initial_pose`。左右腿使用相同的关节角，单位为 rad。默认 `hip_roll` 为 `0.0`，`hip_pitch` 为 `0.45`，`knee_pitch` 为 `-0.90`。轮子初始角 `wheel` 固定为 `0.0`，进入仿真后允许自由滚动。启动时会按 `config/joint_limits.yaml` 检查腿部目标角。可用 `params_file:=路径` 和 `limits_file:=路径` 指定其他配置，修改后重新启动。
+Both launch files share `initial_pose` from `config/physical_params.yaml`. Left and right legs use the same joint angles, in radians. Defaults are `hip_roll=0.0`, `hip_pitch=0.45`, and `knee_pitch=-0.90`. The wheel's initial angle `wheel` is fixed at `0.0` and it is free to roll after simulation starts. Leg target angles are checked against `config/joint_limits.yaml` at startup. Use `params_file:=PATH` and `limits_file:=PATH` to select other configurations, then restart.
 
-### RViz 预览
+### RViz Preview
 
-默认启动时，滑块从配置角度开始。加上 `use_gui:=false` 可关闭滑块窗口，保留 RViz 和一个持续发布配置角度的节点。在另一个已加载工作区的终端执行 `ros2 topic echo /joint_states --once` 可核对八个关节角。关闭预览后再启动 Gazebo，避免两个节点同时发布 `/robot_description`。
+By default, sliders start at the configured angles. Add `use_gui:=false` to close the slider window while keeping RViz and a node that continuously publishes the configured angles. In another terminal with the workspace sourced, run `ros2 topic echo /joint_states --once` to check all eight joint angles. Close the preview before starting Gazebo to avoid two nodes publishing `/robot_description` at the same time.
 
-## Gazebo 控制与状态反馈（P0 已完成）
+## Gazebo Control and State Feedback (P0 Complete)
 
-### 启动与初始姿态
+### Startup and Initial Pose
 
-在已构建并加载工作区的开发容器中打开测试导轨。导轨只允许机身沿 Z 轴运动，便于测量蹲起时的高度变化。无图形环境下可追加 `gz_args:="-s -r empty.sdf"`。
+In a development container where the workspace is built and sourced, start Gazebo with the test rail. The rail constrains the body to move along Z only, making squat height changes easier to measure. For a headless environment, append gz_args:="-s -r empty.sdf".
 
-```bash
+~~~bash
 ros2 launch prodev_model gz_spawn.launch.py pose_test_rail:=true
-```
+~~~
 
-`gz_ros2_control` 按 `initial_pose` 直接初始化六个腿关节。启动脚本根据该姿态下两轮的最低点预留 5 mm 离地间隙。默认屈膝姿态下，`base_link` 的生成高度为 0.506197 m，落地稳定后约为 0.501197 m。
+gz_ros2_control initializes all six leg joints directly from initial_pose. The startup script reserves 5 mm of ground clearance below the lowest point of both wheels at that pose. In the default bent-knee pose, base_link spawns at 0.506197 m and settles at about 0.501197 m above ground.
 
-模型生成成功后，`spawner` 等待 Gazebo 插件提供的 `/controller_manager` 服务就绪，再按 `config/controllers.yaml` 一起激活两个控制器。保持仿真运行，在另一个宿主机终端进入同一容器。
+After model spawn succeeds, spawner waits for the /controller_manager service from the Gazebo plugin, then activates both controllers together according to config/controllers.yaml. Keep the simulation running and open another host terminal to enter the same container.
 
-```bash
+~~~bash
 docker exec -it prodev_jazzy_container bash
-```
+~~~
 
-在容器中加载工作区并检查接口。
+Source the workspace inside the container and inspect interfaces.
 
-```bash
+~~~bash
 source /opt/ros/jazzy/setup.bash
 source /ros2_ws/install/setup.bash
 ros2 control list_controllers --claimed-interfaces
@@ -132,85 +132,85 @@ ros2 topic echo /joint_states --once
 ros2 topic echo /clock --once
 gz model -m wheel_leg_robot -p
 gz topic -e -n 1 -t /world/empty/model/wheel_leg_robot/joint_state
-```
+~~~
 
-`joint_state_broadcaster` 和 `leg_trajectory_controller` 均应为 `active`。腿部控制器占用六个 `position` 指令接口，左右轮只提供状态反馈，可自由滚动。
+joint_state_broadcaster and leg_trajectory_controller should both be active. The leg controller claims six position command interfaces. The left and right wheels provide state feedback only and can roll freely.
 
-| ROS 2 话题 | 用途 |
+| ROS 2 topic | Purpose |
 |---|---|
-| `/clock` | `clock_bridge` 从 Gazebo 单向桥接仿真时间，`robot_state_publisher` 使用仿真时钟 |
-| `/joint_states` | 仅由 `joint_state_broadcaster` 发布八个关节的位置和速度，控制器管理器更新频率为 100 Hz |
-| `/leg_trajectory_controller/joint_trajectory` | 接收包含全部六个腿关节的 `trajectory_msgs/msg/JointTrajectory` |
-| `/leg_trajectory_controller/controller_state` | 用 `reference.positions`、`feedback.positions`、`error.positions` 核对目标、实测值和跟踪误差 |
-| `/tf` | `robot_state_publisher` 根据实际关节状态更新各连杆的相对位姿 |
+| /clock | clock_bridge bridges Gazebo simulation time in one direction. robot_state_publisher uses the simulation clock |
+| /joint_states | Published only by joint_state_broadcaster, with position and velocity for eight joints. Controller manager update rate is 100 Hz |
+| /leg_trajectory_controller/joint_trajectory | Accepts trajectory_msgs/msg/JointTrajectory with all six leg joints |
+| /leg_trajectory_controller/controller_state | Compare target, measured value, and tracking error using reference.positions, feedback.positions, and error.positions |
+| /tf | robot_state_publisher updates link poses from actual joint states |
 
-导轨模式下，Gazebo 原生关节消息还包含 `initial_pose_test_rail`。与 ROS 2 对照时，按相同仿真时间戳和关节名匹配八个机器人关节，读取 `axis1.position`。导轨关节不进入 `/joint_states`。
+In rail mode, the native Gazebo joint message also includes initial_pose_test_rail. When comparing with ROS 2, match the eight robot joints by name and simulation timestamp and read axis1.position. The rail joint is not included in /joint_states.
 
-### 实验设计
+### Experiment Design
 
-#### 实验目的
+#### Objective
 
-验证六个腿部位置指令能否按给定轨迹依次完成下蹲、保持和恢复，并确认 `/joint_states`、控制器反馈、TF 与 Gazebo 实际位姿反映同一运动。实验使用测试导轨约束机身，只评估腿部轨迹和状态反馈，不评估无导轨平衡能力。
+Verify that position commands for the six leg joints execute squat, hold, and return in sequence. Confirm that /joint_states, controller feedback, TF, and Gazebo's actual pose describe the same motion. The test rail constrains the body. This experiment evaluates leg trajectories and feedback only, not balance without the rail.
 
-#### 实验条件与变量
+#### Conditions and Variables
 
-| 项目 | 设置 |
+| Item | Setting |
 |---|---|
-| 仿真环境 | ROS 2 Jazzy、Gazebo Harmonic，使用 `empty.sdf` 世界 |
-| 约束方式 | `pose_test_rail:=true`，机身只沿 Z 轴移动 |
-| 初始姿态 | 左右腿均为 Hip Roll `0.00`、Hip Pitch `0.45`、Knee Pitch `-0.90` rad |
-| 控制器 | `joint_state_broadcaster` 和 `leg_trajectory_controller` 均为 `active`，管理器频率为 100 Hz |
-| 配置 | 使用默认 `physical_params.yaml`、`joint_limits.yaml` 和 `controllers.yaml` |
-| 自变量 | 六个腿关节在 2、4、6 秒对应的目标位置 |
-| 观测量 | 关节参考值、反馈值与误差，机身高度、左右轮 TF，以及 Gazebo 原生关节状态 |
+| Simulation | ROS 2 Jazzy, Gazebo Harmonic, empty.sdf world |
+| Constraint | pose_test_rail:=true, body moves only along Z |
+| Initial pose | Both legs use Hip Roll 0.00, Hip Pitch 0.45, and Knee Pitch -0.90 rad |
+| Controllers | joint_state_broadcaster and leg_trajectory_controller are both active; manager rate is 100 Hz |
+| Configuration | Default physical_params.yaml, joint_limits.yaml, and controllers.yaml |
+| Independent variable | Target positions for six leg joints at 2, 4, and 6 seconds |
+| Observations | Joint references, feedback and error, body height, left/right wheel TF, and native Gazebo joint state |
 
-保持上述条件不变，每次只发送一条轨迹。发送前确认仿真正在播放，轨迹话题有一个订阅者，且没有其他节点同时发送轨迹。
+Keep these conditions unchanged and send one trajectory per run. Before publishing, confirm that the simulation is playing, the trajectory topic has one subscriber, and no other node is publishing trajectories.
 
-#### 关节目标与运动时序
+#### Joint Targets and Timing
 
-关节顺序必须与 `controllers.yaml` 中 `leg_trajectory_controller.ros__parameters.joints` 完全一致。左右腿使用相同目标，轮子是被动关节，不包含在位置指令中。下表角度单位为 rad。
+Joint order must exactly match leg_trajectory_controller.ros__parameters.joints in controllers.yaml. Both legs use the same targets. Wheels are passive joints and are not part of the position command. Angles below are in radians.
 
-| 关节 | 初始姿态 | 下蹲姿态 | 恢复姿态 | 配置限位 |
+| Joint | Initial pose | Squat pose | Return pose | Configured limits |
 |---|---:|---:|---:|---:|
-| `left_hip_roll_joint` | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
-| `left_hip_pitch_joint` | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
-| `left_knee_pitch_joint` | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
-| `right_hip_roll_joint` | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
-| `right_hip_pitch_joint` | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
-| `right_knee_pitch_joint` | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
+| left_hip_roll_joint | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
+| left_hip_pitch_joint | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
+| left_knee_pitch_joint | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
+| right_hip_roll_joint | 0.00 | 0.00 | 0.00 | [-0.50, 0.50] |
+| right_hip_pitch_joint | 0.45 | 0.60 | 0.45 | [-1.40, 1.40] |
+| right_knee_pitch_joint | -0.90 | -1.20 | -0.90 | [-2.20, 0.30] |
 
-`time_from_start` 表示从轨迹开始累计的仿真时间。第 2 秒到达下蹲目标，第 4 秒再次指定同一目标以保持两秒，第 6 秒回到初始姿态。控制器在相邻轨迹点之间插值。
+time_from_start is simulation time elapsed from the start of the trajectory. Reach the squat target at 2 seconds, specify it again at 4 seconds to hold for two seconds, then return to the initial pose at 6 seconds. The controller interpolates between adjacent trajectory points.
 
-| 轨迹时间 | 阶段 | Hip Roll（左右） | Hip Pitch（左右） | Knee Pitch（左右） |
+| Trajectory time | Phase | Hip Roll (both) | Hip Pitch (both) | Knee Pitch (both) |
 |---:|---|---:|---:|---:|
-| 开始 | 初始姿态 | 0.00 | 0.45 | -0.90 |
-| 2 s | 下蹲 | 0.00 | 0.60 | -1.20 |
-| 4 s | 保持蹲姿 | 0.00 | 0.60 | -1.20 |
-| 6 s | 恢复初始姿态 | 0.00 | 0.45 | -0.90 |
+| Start | Initial pose | 0.00 | 0.45 | -0.90 |
+| 2 s | Squat | 0.00 | 0.60 | -1.20 |
+| 4 s | Hold squat | 0.00 | 0.60 | -1.20 |
+| 6 s | Return to initial pose | 0.00 | 0.45 | -0.90 |
 
-#### 操作步骤
+#### Procedure
 
-1. 在启动仿真的终端加载 ROS 2 和工作区，然后启动带导轨的 Gazebo。若刚修改过模型包，先重新构建。
+1. In the simulation launch terminal, source ROS 2 and the workspace and start Gazebo with the rail. Rebuild the package first if its model files were changed.
 
-   ```bash
+   ~~~bash
    source /opt/ros/jazzy/setup.bash
    cd /ros2_ws
    colcon build --symlink-install --packages-select prodev_model
    source /ros2_ws/install/setup.bash
    ros2 launch prodev_model gz_spawn.launch.py pose_test_rail:=true
-   ```
+   ~~~
 
-   等待日志出现控制器成功激活信息，并确认 Gazebo 正在播放。
+   Wait for the controller activation message and confirm Gazebo is playing.
 
-2. 在宿主机另开终端进入同一个开发容器。
+2. Open another host terminal and enter the same development container.
 
-   ```bash
+   ~~~bash
    docker exec -it prodev_jazzy_container bash
-   ```
+   ~~~
 
-   在容器中检查控制器、指令订阅者、状态话题和仿真时钟。
+   Inside the container, check controllers, command subscriber, state topic, and simulation clock.
 
-   ```bash
+   ~~~bash
    source /opt/ros/jazzy/setup.bash
    source /ros2_ws/install/setup.bash
    ros2 control list_controllers --claimed-interfaces
@@ -218,29 +218,29 @@ gz topic -e -n 1 -t /world/empty/model/wheel_leg_robot/joint_state
    ros2 topic info /joint_states --verbose
    ros2 topic echo /joint_states --once
    ros2 topic echo /clock --once
-   ```
+   ~~~
 
-   两个控制器应为 `active`，轨迹话题应有一个订阅者，`/joint_states` 应只有 `joint_state_broadcaster` 一个发布者，消息应包含八个机器人关节。轮子应有状态接口，但不应出现在腿部位置指令接口中。
+   Both controllers should be active, the trajectory topic should have one subscriber, and /joint_states should have only one publisher, joint_state_broadcaster. Its message should contain eight robot joints. Wheels should have state interfaces but should not appear among leg position command interfaces.
 
-3. 在单独的容器终端启动持续反馈观察和 Gazebo 原生关节状态流，再开一个终端观察左轮 TF。将 `left_wheel_link` 换成 `right_wheel_link` 可检查右轮。下面三个观察命令需要分别在终端中运行。
+3. In a separate container terminal, start continuous controller feedback and Gazebo native joint-state output. In another terminal, watch the left-wheel TF. Replace left_wheel_link with right_wheel_link to check the right wheel. Run the three commands in separate terminals.
 
-   ```bash
+   ~~~bash
    ros2 topic echo /leg_trajectory_controller/controller_state
-   ```
+   ~~~
 
-   ```bash
+   ~~~bash
    ros2 run tf2_ros tf2_echo base_link left_wheel_link
-   ```
+   ~~~
 
-   ```bash
+   ~~~bash
    gz topic -e -t /world/empty/model/wheel_leg_robot/joint_state
-   ```
+   ~~~
 
-   发送轨迹前，控制器反馈应接近初始关节角。观察 `reference.positions`、`feedback.positions` 和 `error.positions` 的变化。
+   Before sending a trajectory, controller feedback should be close to the initial joint angles. Observe changes to reference.positions, feedback.positions, and error.positions.
 
-4. 回到已加载工作区的控制终端，发送一次包含全部六个腿关节的轨迹。
+4. Return to the control terminal with the workspace sourced and send one trajectory containing all six leg joints.
 
-   ```bash
+   ~~~bash
    ros2 topic pub --once /leg_trajectory_controller/joint_trajectory \
      trajectory_msgs/msg/JointTrajectory '
    joint_names: [left_hip_roll_joint, left_hip_pitch_joint, left_knee_pitch_joint,
@@ -252,78 +252,81 @@ gz topic -e -n 1 -t /world/empty/model/wheel_leg_robot/joint_state
        time_from_start: {sec: 4, nanosec: 0}
      - positions: [0.0, 0.45, -0.90, 0.0, 0.45, -0.90]
        time_from_start: {sec: 6, nanosec: 0}'
-   ```
+   ~~~
 
-5. 在初始姿态、蹲姿保持阶段和恢复后，分别查询机身位姿。
+5. Query body pose at the initial pose, during the squat hold, and after returning to the initial pose.
 
-   ```bash
+   ~~~bash
    gz model -m wheel_leg_robot -p
-   ```
+   ~~~
 
-   分别记录命令前、轨迹 2 至 4 秒以及第 6 秒恢复并稳定后的机身高度。使用持续输出的 Gazebo 关节状态消息记录原生关节位置和时间戳。导轨模式下该消息还会包含 `initial_pose_test_rail`。对照 ROS 2 与 Gazebo 时，按同一仿真时间戳和关节名称比较八个机器人关节。观察完成后，在 Gazebo 状态流终端按 `Ctrl+C` 停止输出。
+   Record body height before the command, from trajectory time 2 to 4 seconds, and after it stabilizes at 6 seconds. Record native joint positions and timestamps from the continuous Gazebo state message. In rail mode that message also contains initial_pose_test_rail. Compare the eight robot joints in ROS 2 and Gazebo by matching names and simulation timestamps. Press Ctrl+C in the Gazebo state terminal when done.
 
-#### 预期结果与判定
+#### Expected Results and Acceptance
 
-根据默认几何参数，忽略接触形变时机身高度可由下式估算，其中 `r` 是轮半径，`z_hip` 是髋关节高度偏移，`L_1` 和 `L_2` 是大腿及小腿长度。
+With default geometry and ignoring contact deformation, estimate body height from the following equation. r is wheel radius, z_hip is the hip-joint height offset, and L_1 and L_2 are thigh and shank lengths.
 
-```text
+~~~text
 z_base = r - z_hip + L_1 cos(q_hip) + L_2 cos(q_hip + q_knee)
-```
+~~~
 
-默认参数对应的预期值如下。`wheel_link` 的高度是轮心相对 `base_link` 的 TF Z 平移量。
+Expected values with the default parameters are below. The wheel_link height is the TF Z translation of the wheel center relative to base_link.
 
-| 阶段 | 机身高度 | 轮心相对高度 |
+| Phase | Body height | Relative wheel-center height |
 |---|---:|---:|
-| 初始姿态 | 约 0.501197 m | 约 -0.416197 m |
-| 下蹲并保持 | 约 0.468148 m | 约 -0.383148 m |
-| 恢复姿态 | 约 0.501197 m | 约 -0.416197 m |
+| Initial pose | about 0.501197 m | about -0.416197 m |
+| Squat and hold | about 0.468148 m | about -0.383148 m |
+| Return pose | about 0.501197 m | about -0.416197 m |
 
-实验通过标准如下。
+The experiment passes if:
 
-- 六个腿关节按表中时序完成下蹲、两秒保持和恢复，左右腿方向一致。
-- 保持蹲姿时机身相对初始位置下降约 33 mm，恢复后回到接近初始高度。
-- 控制器反馈最终回到初始角度，六个关节的稳态绝对误差均小于 `0.01 rad`。
-- 左右轮 TF 随关节运动更新，ROS 2 反馈不包含导轨关节。
-- 两个控制器在轨迹结束后仍为 `active`，Gazebo 与 ROS 2 的同名关节反馈在对齐时间戳后相符。
+- All six leg joints squat, hold for two seconds, and return according to the table, with both legs moving in the same direction.
+- The body lowers by about 33 mm during the squat and returns close to its initial height.
+- Controller feedback returns to the initial angles and the steady-state absolute error of all six joints is below 0.01 rad.
+- Left and right wheel TF update with joint motion, and ROS 2 feedback contains no rail joint.
+- Both controllers remain active after the trajectory. Feedback for identically named joints in Gazebo and ROS 2 agrees when timestamps are aligned.
 
-若控制器未激活、仿真时钟未推进、反馈停止或运动方向与目标不符，不要重复发送轨迹。先检查启动终端日志和上述控制接口。需要中止实验时，在启动终端按 `Ctrl+C` 结束仿真，再排查问题。
+If controllers are inactive, the simulation clock is not advancing, feedback stops, or motion is opposite the target, do not publish the trajectory repeatedly. First check launch logs and the interfaces above. To abort, press Ctrl+C in the launch terminal and investigate.
 
-### 验收记录
+### Acceptance Record
 
-使用 ROS 2 Jazzy、Gazebo Harmonic 和默认参数，在导轨模式下测得以下结果。机身高度取 Gazebo 世界坐标系中的 Z 值，轮心高度取相对于 `base_link` 的 TF 平移量。
+The following was measured with ROS 2 Jazzy, Gazebo Harmonic, default parameters, and the rail mode. Body height is Z in the Gazebo world frame. Wheel-center height is the TF translation relative to base_link.
 
-| 阶段 | 机身高度（m） | 左右轮心相对高度（m） |
+| Phase | Body height (m) | Left/right wheel-center relative height (m) |
 |---|---:|---:|
-| 初始落地 | 0.501196 | -0.416197 |
-| 保持蹲姿 | 0.468148 | -0.383148 |
-| 起身稳定 | 0.501196 | -0.416197 |
+| Initial contact | 0.501196 | -0.416197 |
+| Squat hold | 0.468148 | -0.383148 |
+| Stable after rising | 0.501196 | -0.416197 |
 
-- 机身下降约 33.05 mm，蹲姿目标保持 2.0 s，左右轮 TF 随动作同步更新。两个控制器在运动结束后均保持 `active`。
-- 运动中关节跟踪误差峰值约为 0.0136 rad。轨迹开始后第 6.7 至 7.1 秒，六个腿关节相对初始目标的最大绝对误差约为 0.0000094 rad，满足稳态误差小于 0.01 rad 的要求。
-- 对齐 727 组同时刻的 ROS 2 与 Gazebo 原生关节反馈，八个关节的位置读数最大绝对差约为 0.000724 rad。
+- The body lowered about 33.05 mm. The squat target was held for 2.0 s, and both wheel TFs updated with the motion. Both controllers remained active after the motion.
+- Peak joint tracking error during motion was about 0.0136 rad. From 6.7 to 7.1 seconds after the trajectory began, the maximum absolute error of the six joints relative to the initial target was about 0.0000094 rad, meeting the steady-state requirement of less than 0.01 rad.
+- Across 727 ROS 2 and native Gazebo joint-feedback samples with matching timestamps, the maximum absolute difference in position readings for the eight joints was about 0.000724 rad.
 
-按 `Ctrl+C` 结束原启动进程，再运行 `ros2 launch prodev_model gz_spawn.launch.py` 可验证默认的无导轨模式。该模式下六个位置指令接口、八个关节的状态反馈和左右轮 TF 均可用。当前模型尚无主动平衡控制，机身可能倾倒。
+Press Ctrl+C to stop the original launch process, then run ros2 launch prodev_model gz_spawn.launch.py to verify the default mode without a rail. This mode provides six position command interfaces, state feedback for eight joints, and TF for both wheels. Active balance control is not yet part of the model, so the body may fall over.
 
-## 后续开发计划（预留项）
+## Future Development Plan (Reserved)
 
-> P1 — 机械装配存在几何问题
-> P1 — 惯量仍属于简化估算
-> P2 — RViz 与工程配置仍需完善
+> P1 — Mechanical assembly has geometry issues
+> P1 — Inertia is still based on simplified estimates
+> P2 — RViz and project configuration still need improvement
 
-> 说明：以下内容为后续阶段预留规划与待办项，当前仅作为路线记录，尚未纳入主线实现。
+> The following items are reserved for future phases and are a planning record only. They have not been implemented on the main branch.
 
-### 1. 模型精细化与资产完善
-- [ ] **接入 CAD 网格与真实惯量**：从 CAD 装配体导出真实质量、质心与惯量张量替换占位估算值，并完善 `meshes/visual/` 与 `meshes/collision/`（碰撞体优先使用简化几何体或凸包）。
-- [ ] **自由度与机构扩展**：视控制与跳跃需求评估是否扩展更多关节自由度（如转向/偏航或闭环连杆机构的运动学等效与仿真约束处理）。
-- [ ] **传感器模块接入**：在基础站立、蹲起与跳跃原型跑通后，逐步补充 IMU、轮速/关节编码器及感知传感器（相机/激光雷达等）的连杆与坐标系定义。
-- [ ] **自动化模型自检脚本**：完善 `scripts/check_model.py`，自动校验 Xacro 展开、URDF 合法性、惯量正定性及关节限位配置。
+### 1. Refine the Model and Assets
 
-### 2. 多仿真器适配层（`adapters/`）
-- [ ] **MuJoCo 适配**：在 `adapters/mujoco/` 建立 MJCF（`.xml`）模型与执行器/接触参数配置，重点验证跳跃起跳、腾空姿态与落地缓冲的接触求解稳定性。
-- [ ] 在 `adapters/gazebo/` 补充 **Gazebo 传感器插件**，验证新增的 ROS 2 话题与 `tf2` 变换。
-- [ ] **Isaac Sim 适配**：在 `adapters/isaac/` 整理模型转换/导入流程与 USD 层级约定，核对质量、惯量与驱动参数一致性。
+- [ ] **Add CAD meshes and real inertia:** Export mass, center of mass, and inertia tensors from the CAD assembly to replace placeholder estimates. Improve meshes/visual/ and meshes/collision/, preferring simplified collision geometry or convex hulls.
+- [ ] **Extend degrees of freedom and mechanisms:** Based on control and jumping needs, assess adding joints, such as steering/yaw, or equivalent kinematics and simulation constraints for closed-loop linkages.
+- [ ] **Add sensor modules:** After basic standing, squatting, and a jump prototype work, add links and frame definitions for IMU, wheel/joint encoders, and perception sensors such as cameras and LiDAR.
+- [ ] **Automate model checks:** Improve scripts/check_model.py to validate Xacro expansion, URDF validity, positive-definite inertia, and joint-limit configuration.
 
-### 3. 轮腿跳跃控制与通信接口
-- [ ] **跳跃指令与状态反馈消息**：在架构收敛后定义正式的跳跃控制与状态反馈接口（如 `jump_id`、`jump_type`、`jump_height`、`body_height`、`jump_state`、`is_airborne` 等字段）。
-- [ ] **跳跃阶段与状态估计协同**：完善起跳、腾空、落地缓冲状态切换逻辑，并在腾空/触地阶段合理处理轮速里程计与姿态估计。
-- [ ] **安全限幅与异常保护**：在控制层加入高度/角度/力矩限幅与中止/急停保护机制。
+### 2. Multi-Simulator Adapter Layer (adapters/)
+
+- [ ] **MuJoCo adapter:** Create the MJCF (.xml) model and actuator/contact settings under adapters/mujoco/. Focus on stable contact solving during takeoff, flight, and landing.
+- [ ] Add **Gazebo sensor plugins** under adapters/gazebo/ and verify new ROS 2 topics and tf2 transforms.
+- [ ] **Isaac Sim adapter:** Document model conversion/import and USD hierarchy conventions under adapters/isaac/. Check consistency of mass, inertia, and drive parameters.
+
+### 3. Wheel-Leg Jump Control and Communication Interfaces
+
+- [ ] **Jump command and status messages:** Define formal jump-control and status-feedback interfaces after the architecture settles, with fields such as jump_id, jump_type, jump_height, body_height, jump_state, and is_airborne.
+- [ ] **Coordinate jump stages with state estimation:** Complete takeoff, flight, and landing-cushion transitions, and handle wheel odometry and attitude estimation appropriately during flight and contact.
+- [ ] **Safety limits and fault protection:** Add height, angle, and torque limits and abort/emergency-stop protection in the control layer.

@@ -1,10 +1,14 @@
 # 更新日志
 
+> [English](CHANGELOG.md) | **简体中文** | [项目 README](README.md)
+
 本项目的所有重要变更都将记录在此文件中。
 
 ## [0.1.1-pre] - 2026-12-17
 
 ### 新增
+- 将主启动入口和 Docker 工作区切换到轮腿模型，移除旧差速仿真包 `Prodev_simulation` 及过时的 SLAM 一体化启动，同时保留 Cartographer 组件供后续轮腿平台集成。
+- 为项目文档提供英文和简体中文版本，并从根目录 README 链接常用文档章节。
 - 在 `base_link` 上配置 100 Hz Gazebo IMU 传感器，通过 `ros_gz_bridge` 将 `sensor_msgs/msg/Imu` 发布到 `/imu`，ROS 消息的 `frame_id` 设为 `base_link`，并新增 IMU 仿真世界 `wheel_leg_imu.sdf`。
 - 为 `prodev_control` 增加前进速度和偏航角速度控制、指令超时、轮式里程计及可配置的速度限制。
 - 增加对称腿部运动学和停稳后机身升降控制，并通过 `/odom` 发布机身高度、在 Qt 遥控台显示高度。

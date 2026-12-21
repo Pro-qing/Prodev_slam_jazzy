@@ -1,35 +1,37 @@
-# 版本管理
+# Versioning
 
-根目录的 [VERSION](../VERSION) 记录最近一次合入 `main` 的工程版本。开发进度记录在 [CHANGELOG.md](../CHANGELOG.md) 和 [CHANGELOG_CN.md](../CHANGELOG_CN.md)。某个包是否升级，由该包的变化决定。
+> **English** | [简体中文](VERSIONING_CN.md) | [Project README](../README.md)
 
-## 工程版本
+The root [VERSION](../VERSION) file records the project version most recently merged into `main`. Development progress is recorded in [CHANGELOG.md](../CHANGELOG.md). Whether to upgrade a package version depends on that package's changes.
 
-`VERSION` 只有一行 `X.Y.Z`，可带一个末尾换行。三个数字均为非负整数，除 `0` 外不带前导零。按数值逐段比较，例如 `0.0.10` 高于 `0.0.9`。
+## Project Version
 
-| 变化 | 何时使用 | 示例 |
+`VERSION` contains one `X.Y.Z` value and may end with a newline. Each component is a non-negative integer without leading zeros, except for zero itself. Compare components numerically from left to right. For example, `0.0.10` is higher than `0.0.9`.
+
+| Change | When to use | Example |
 | --- | --- | --- |
-| 主版本 X | 稳定接口发生不兼容变更 | `1.3.2` → `2.0.0` |
-| 次版本 Y | 增加重要能力或完成较大的阶段目标 | `0.0.9` → `0.1.0` |
-| 修订版本 Z | 修复问题或交付早期 `0.0.x` 的可验证里程碑 | `0.0.3` → `0.0.4` |
+| Major version X | An established interface changes incompatibly | `1.3.2` → `2.0.0` |
+| Minor version Y | A significant capability is added or a major stage is completed | `0.0.9` → `0.1.0` |
+| Patch version Z | A fix is made or a verifiable milestone is delivered during the early `0.0.x` series | `0.0.3` → `0.0.4` |
 
-开发时在两份日志的同一 `## [X.Y.Z-pre] - YYYY-MM-DD` 节下累积条目。`-pre` 仅标记开发记录。当前流程只发布正式版本，`VERSION` 不写 `v`、`-pre`、alpha、beta 或 RC。Git 标签和 GitHub Release 使用 `vX.Y.Z`。
+During development, add entries under the same `## [X.Y.Z-pre] - YYYY-MM-DD` heading in both changelogs. The `-pre` suffix marks development records only. The current process publishes formal releases only. Do not include `v`, `-pre`, alpha, beta, or RC in `VERSION`. Git tags and GitHub Releases use `vX.Y.Z`.
 
-## ROS 2 功能包版本
+## ROS 2 Package Versions
 
-每个 `package.xml` 的 `<version>` 单独使用 `X.Y.Z`。评审时按包说明升级理由。
+Each package's `package.xml` has its own `X.Y.Z` version. Explain the reason for each package version decision during review.
 
-- 新包根据自身成熟度选择初版。已有包修复行为、增加功能或改变对外接口时，分别评估修订、次版本或主版本升级。
-- 文档、CI、目录占位或未改变对外行为的整理通常保持原版本。工程发布时保留未变化包的版本。
-- 例如工程从 `0.0.3` 升到 `0.0.4` 时，没有行为变化的 `prodev_model` 可以继续使用 `0.0.3`。控制包后续增加可用节点时，单独评估它的版本。
-- 检查脚本校验新增或修改的清单，按包名与基线比较，禁止降级。它允许保留现有版本，具体变更是否值得升级由评审判断。
+- Choose an initial version based on the maturity of a new package. For an existing package, evaluate a patch, minor, or major update for fixes, new behavior, or incompatible public interface changes.
+- Documentation, CI, directory placeholders, and other changes that do not alter public behavior usually keep the existing version. Keep unchanged package versions when publishing the project.
+- For example, when the project moves from `0.0.3` to `0.0.4`, `prodev_model` can stay at `0.0.3` if its behavior has not changed. Evaluate the control package separately when it later adds usable nodes.
+- The check script compares new or modified manifests by package name against the baseline and prevents downgrades. It allows existing versions to stay unchanged. Reviewers decide whether a specific change warrants an upgrade.
 
-## 分支与合并
+## Branches and Merging
 
-| 分支 | 用途 | 工程版本 |
+| Branch | Purpose | Project version |
 | --- | --- | --- |
-| `main` | 接收通过审查的 PR | 通过发布 PR 更新 |
-| `feature/*`、`fix/*`、`docs/*` | 功能、修复、文档 | 保持 `VERSION` 原样 |
-| `hotfix/*` | 紧急修复，合入后可立即准备发布 PR | 保持 `VERSION` 原样 |
-| `release/vX.Y.Z` | 由维护者在本仓库准备一次正式发布 | 必须与分支匹配，并高于基线和已有正式标签 |
+| `main` | Receives reviewed PRs | Updated through a release PR |
+| `feature/*`, `fix/*`, `docs/*` | Feature, fix, and documentation work | Keep `VERSION` unchanged |
+| `hotfix/*` | Urgent fixes that may be released immediately after merging | Keep `VERSION` unchanged |
+| `release/vX.Y.Z` | Used by maintainers in this repository to prepare a formal release | Must match the branch name and exceed the baseline and existing formal tags |
 
-所有面向 `main` 的 PR 都运行 `Version gate`。普通 PR 即使只修改 `VERSION` 的换行也会失败。发布 PR 还要通过双语日志、发布说明和 Docker 构建测试。合并发布 PR 后，工作流复核通过才会创建标签和 Release。详细操作见[发布指南](RELEASE.md)。
+All PRs targeting `main` run `Version gate`. A regular PR fails if it changes only the newline in `VERSION`. A release PR must also pass the bilingual changelog, release notes, and Docker build checks. After the release PR merges and the workflow verifies it, the workflow creates a tag and Release. See the [release guide](RELEASE.md) for details.

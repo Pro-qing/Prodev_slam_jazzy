@@ -1,10 +1,14 @@
 # Changelog
 
+> **English** | [简体中文](CHANGELOG_CN.md) | [Project README](README.md)
+
 All notable changes to this project will be documented in this file.
 
 ## [0.1.1-pre] - 2026-12-17
 
 ### Added
+- Switch the primary bringup and Docker workspace to the wheel-leg model. Remove the legacy differential-drive `Prodev_simulation` package and obsolete integrated SLAM launch, while retaining Cartographer components for future wheel-leg integration.
+- Add English and Simplified Chinese versions of the project documentation and link common sections from the root README.
 - Add a Gazebo IMU sensor to `base_link` at 100 Hz, publish `sensor_msgs/msg/Imu` on `/imu` through `ros_gz_bridge` with ROS frame ID `base_link`, and provide `wheel_leg_imu.sdf` for IMU simulation.
 - Add forward speed and yaw-rate control with command timeouts, wheel odometry, and configurable drive limits to `prodev_control`.
 - Add symmetric leg kinematics and stopped-only body-height adjustment, with height reported through `/odom` and shown in the Qt console.

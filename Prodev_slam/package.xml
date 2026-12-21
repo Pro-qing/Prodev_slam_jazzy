@@ -2,7 +2,7 @@
 <package format="3">
   <name>Prodev_slam</name>
   <version>0.0.3</version>
-  <description>SLAM package for Prodev SLAM Jazzy using Google Cartographer</description>
+  <description>Cartographer components retained for future integration with the Prodev wheel-leg platform</description>
   <maintainer email="maintainer@example.com">Prodev Maintainer</maintainer>
   <license>GPL-3.0</license>
 

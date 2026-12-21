@@ -1,51 +1,9 @@
-# Demo 演示
+# Wheel-Leg Simulation Demo
 
-本目录用于存放项目演示内容。
+> **English | [简体中文](readme_CN.md) | [Project README](../README.md)**
 
-## Cartographer SLAM 建图演示
+The integrated robot simulation runs the wheel-leg model and balance and driving controllers in Gazebo. A Qt UI provides driving, lift-after-stop control, and odometry display. The jump control is disabled in the integrated launch, and dynamic balance while lifting still needs validation.
 
-### 演示环境
+For routine startup, teleoperation, interface checks, and troubleshooting, see the [wheel-leg robot user guide](../docs/USER_GUIDE.md). For the model and test-rail experiment, see the [wheel-leg model guide](../Prodev_model/readme.md). The [MID-360 test stand guide](../Prodev_sensor/src/livox_lidar_simulation/README.md) covers the sensor setup.
 
-- Ubuntu 24.04 + ROS2 Jazzy + Gazebo Sim 8
-- Docker 容器运行（镜像：`prodev_jazzy`）
-- 迷宫世界：`slam_maze.world`
-
-### 演示步骤
-
-1. **构建并启动容器**
-   ```bash
-   bash scripts/docker_run.sh --no-cache --gui --mirror ustc
-   ```
-
-2. **启动仿真 + SLAM**
-   ```bash
-   source /ros2_ws/install/setup.bash
-   ros2 launch Prodev_slam slam_sim.launch.py
-   ```
-
-3. **键盘控制机器人建图**
-   ```bash
-   # 新终端进入容器
-   docker exec -it prodev_jazzy_container bash
-   ros2 run teleop_twist_keyboard teleop_twist_keyboard
-   ```
-
-4. **操作方式**
-   - `i` 前进 / `,` 后退 / `j` 左转 / `l` 右转 / `k` 停止
-
-5. **保存地图**
-   ```bash
-   ros2 service call /finish_trajectory cartographer_ros_msgs/srv/FinishTrajectory "{trajectory_id: 0}"
-   ros2 service call /write_state cartographer_ros_msgs/srv/WriteState "{filename: '/ros2_ws/map.pbstream'}"
-   ```
-
-### 预期效果
-
-- rviz2 中显示机器人模型、激光扫描点、TF 坐标系
-- 机器人移动后，Map 显示项逐渐构建出迷宫地图
-- Cartographer 节点持续运行，不崩溃
-- 最终可保存完整的迷宫地图文件
-
-### 已保存示例地图
-
-`Prodev_slam/maps/map.pbstream` — 在 `slam_maze.world` 迷宫中建图的 Cartographer pbstream 格式地图。
+`Prodev_slam/maps/map.pbstream` is a historical map left from an earlier simulation. The wheel-leg platform is not yet connected to an onboard `/scan` topic or a complete SLAM TF chain.

@@ -1,95 +1,69 @@
-# Prodev SLAM Jazzy 开发路线图
+# Wheel-Leg Robot Development Roadmap
 
-本文档记录项目的开发计划和功能路线图。
+> **English** | [简体中文](ROADMAP_CN.md) | [Project README](../README.md)
 
-## 已完成
+This roadmap records the development direction of the ROS 2 Jazzy workspace. The project is built around the wheel-leg model and its simulation interfaces. SLAM and navigation depend on validated wheel-leg sensors, odometry, and TF behavior.
 
-### v0.0.1（2026-06-25）
-- [x] 初始项目结构
-- [x] 基础 `Prodev_simulation` 功能包（URDF、Gazebo 仿真、空世界）
+## Current Status on `main`
 
-### v0.0.2（2026-06-30）
-- [x] Docker 生产镜像和 `docker_run.sh` 便捷脚本
-- [x] VS Code Dev Container 开发容器
-- [x] `Prodev_bringup` 顶层启动包
-- [x] `slam_maze.world` 迷宫仿真世界
-- [x] GitHub Issue/PR 模板、贡献指南、GPL-3.0 许可证
+- The Gazebo wheel-leg model provides six leg position interfaces, wheel torque control, joint feedback, and an IMU bridge.
+- `Prodev_bringup` provides an integrated wheel-leg control launch and supports the model package's test-rail experiment.
+- `prodev_control` provides balancing, driving, stopped-only lifting, state estimation, wheel-leg odometry, and fault protection.
+- The Qt teleoperation console is connected to the integrated wheel-leg launch. Jump and landing control are not implemented.
+- MID-360 currently runs on a standalone test stand. On-robot mounting and SLAM sensor integration are still pending.
+- Short static balancing and driving checks are recorded. Higher estimated wheel speed and residual rolling were observed during lifting. Disturbance recovery, repeatability, and full GUI validation remain incomplete.
 
-### v0.0.3（2026-07-05）
-- [x] Cartographer 2D SLAM 建图功能包 (`Prodev_slam`)
-- [x] 一键启动仿真 + SLAM (`slam_sim.launch.py`)
-- [x] SLAM 地图保存工作流（pbstream 格式）
-- [x] DiffDrive TF 桥接修复、IMU 帧对齐
-- [x] rviz2 SLAM 可视化配置
+## Development Stages
 
----
+### 1. Validate the Model and Simulation Interfaces
 
-## 下一版本 v0.0.4 (2026-08-01) 
-- [] Nav2 实现多点导航
+- Check the initial pose, joint directions, torque command order, IMU coordinate frame, and sensor timestamps.
+- Record model geometry, inertia, controller configuration, and Gazebo parameters used in experiments.
+- Keep the vertical test rail as a repeatable setup for leg trajectories and state feedback.
 
----
+**Acceptance** — The model starts reliably, expected controllers become active, joint feedback matches Gazebo state, and left and right wheel torque directions are confirmed separately.
 
-## 进行中
+### 2. Validate Balancing, Driving, and Stopped-Only Lifting
 
-### Nav2 自主导航
-- **分支**: `feature/nav2-navigation`
-- **目标**: 集成 Nav2 导航栈，实现自主路径规划和避障
-- **进展**:
-  - [x] 创建 `Prodev_nav2` 功能包框架
-  - [x] Nav2 参数配置 (`nav2_params.yaml`)
-  - [x] 导航启动文件 (`navigation.launch.py`)
-  - [x] Dockerfile 集成 Nav2 源码构建
-  - [ ] 验证 AMCL 定位精度
-  - [ ] 调优路径规划和避障参数
-  - [ ] 完善 Nav2 与 Cartographer 的协作流程
-  - [ ] 合并到 main 分支
+- Repeat fixed-leg-pose zero-speed balancing, low-speed forward and reverse driving, and turning experiments.
+- Verify stopped-only lifting, body-height feedback, command timeouts, and fault protection.
+- Record repeatability, disturbance response, GUI behavior, and fault recovery.
 
----
+**Acceptance** — Fixed-pose balancing, forward and reverse driving, turning, stopping, and lift gating pass repeatable Gazebo experiments. Record duration, tracking error, faults, and known limitations.
 
-## 计划中
+### 3. Improve Variable-Leg-Length Motion
 
-### 雷达标定
-- **分支**: `lidar_calibration`
-- **目标**: 对 LiDAR 传感器进行精确标定，修正安装偏移
-- **计划**:
-  - [ ] 设计标定流程和工具
-  - [ ] 更新 `sensor_tf.launch.py` 中的标定值（当前为 TODO）
-  - [ ] 文档化标定操作步骤
+- Analyze wheel speed and balance drift during lifting.
+- Add height-dependent balance compensation and test across the configured height range.
+- Repeat experiments under disturbances, from different initial poses, and after controller restarts.
 
-### 顶层系统集成 (`Prodev_bringup`)
-- **目标**: 完善顶层启动包，统一管理系统各子模块
-- **计划**:
-  - [ ] 集成 SLAM 启动到 `prodev_bringup.launch.py`
-  - [ ] 集成 Nav2 导航启动
-  - [ ] 集成传感器标定 TF
-  - [ ] 支持运行时参数化配置（SLAM/导航模式切换）
+**Acceptance** — Lifting does not cause uncontrolled rolling, and the robot can recover zero-speed balance after a height change.
 
-### 多传感器融合
-- **目标**: 融合 LiDAR、IMU、相机、里程计数据，提升定位精度
-- **计划**:
-  - [ ] 评估 EKF/UKF 融合方案（robot_localization）
-  - [ ] 相机视觉里程计集成
-  - [ ] 多传感器融合参数调优
+### 4. Develop Jump and Landing Control
 
-### SLAM 算法扩展
-- **目标**: 支持更多 SLAM 算法，便于对比评估
-- **计划**:
-  - [ ] 集成 SLAM Toolbox（ROS2 原生）
-  - [ ] 集成 RTAB-Map（视觉 SLAM）
-  - [ ] SLAM 算法性能对比基准测试
+- Define takeoff and touchdown observations, leg trajectories, and wheel control between the airborne and landing phases.
+- Start with low-energy, repeatable simulated jumps and add recovery behavior for abnormal landings.
 
-### 仿真增强
-- **目标**: 丰富仿真环境和测试场景
-- **计划**:
-  - [ ] 更多 Gazebo 世界文件（室内、室外、动态障碍物）
-  - [ ] 多机器人仿真支持
-  - [ ] 传感器噪声模型配置
-  - [ ] 仿真与真实机器人部署的桥接
+**Acceptance** — Multiple takeoff and landing trials complete without manual intervention. Record touchdown state, body pose, and wheel state.
 
-### 文档与测试
-- **目标**: 完善项目文档和自动化测试
-- **计划**:
-  - [ ] 自动化 CI/CD 流水线（GitHub Actions）
-  - [ ] 单元测试和集成测试
-  - [ ] API 文档自动生成
-  - [ ] 用户教程和最佳实践文档
+### 5. Integrate Perception, SLAM, and Navigation
+
+- Mount the LiDAR on the wheel-leg model and calibrate its extrinsics.
+- Validate the `/scan`, `/imu`, wheel-leg `/odom`, and `map → odom → base_link` TF chain together.
+- Integrate Cartographer after the sensor and odometry interfaces are stable, then evaluate Nav2 using saved maps.
+
+**Acceptance** — Mapping and localization on the wheel-leg platform run repeatably, with coordinate-frame conventions and sensor rates recorded. Test Nav2 with validated maps and wheel-leg motion feedback.
+
+### 6. Prepare for Physical Robot Deployment
+
+- Keep the simulation model and control interfaces consistent with the physical robot.
+- Define hardware startup, calibration, emergency-stop, and diagnostics procedures.
+
+**Acceptance** — The physical and simulated robots have documented interfaces, and controlled experiments validate the assumptions that are expected to carry over from simulation.
+
+## Cross-Stage Work
+
+- Add automated unit and startup checks as controllers and interfaces change.
+- Associate experiment records with source commits and parameter files.
+- Update the project introduction and package guides when behavior changes.
+- Keep historical release notes as records of earlier project versions.

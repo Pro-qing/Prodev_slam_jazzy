@@ -1,5 +1,7 @@
 # 参与贡献 Prodev SLAM Jazzy
 
+> [English](CONTRIBUTING.md) | **简体中文** | [项目 README](README.md)
+
 感谢您对本项目的关注与支持，欢迎参与贡献！
 
 ## 如何贡献
@@ -28,9 +30,9 @@
 
 ## 版本与发布
 
-普通 PR 保持根目录 `VERSION` 原样。用户可见的变化记入双语日志的 `X.Y.Z-pre` 节。按[版本规则](docs/VERSIONING.md)分别评估受影响的 ROS 功能包，在 PR 中说明各包 `package.xml` 升级或保持原版本的原因。
+普通 PR 保持根目录 `VERSION` 原样。用户可见的变化记入双语日志的 `X.Y.Z-pre` 节。按[版本规则](docs/VERSIONING_CN.md)分别评估受影响的 ROS 功能包，在 PR 中说明各包 `package.xml` 升级或保持原版本的原因。
 
-脚本、构建、测试和仿真都在 Docker 中执行，命令见[发布指南](docs/RELEASE.md)。所有面向 `main` 的 PR 都运行 `Version gate`。只有本仓库的 `release/vX.Y.Z` 分支可以推进工程版本，发布前还需检查双语日志、发布说明并通过 Docker 测试。合并后触发发布。
+脚本、构建、测试和仿真都在 Docker 中执行，命令见[发布指南](docs/RELEASE_CN.md)。所有面向 `main` 的 PR 都运行 `Version gate`。只有本仓库的 `release/vX.Y.Z` 分支可以推进工程版本，发布前还需检查双语日志、发布说明并通过 Docker 测试。合并后触发发布。
 
 ## 代码规范
 

@@ -1,5 +1,7 @@
 # Wheel-leg control bringup
 
+> English | [简体中文](README_CN.md) | [Project README](../README.md)
+
 The integrated launch starts the wheel-leg model in an empty Gazebo world without the pose-test rail, the balance controller, the Gazebo GUI, and the Qt teleoperation window.
 
 ```bash

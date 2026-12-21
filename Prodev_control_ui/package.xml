@@ -2,7 +2,7 @@
 <package format="3">
   <name>prodev_control_ui</name>
   <version>0.1.0</version>
-  <description>Qt desktop teleoperation, jump requests and odometry feedback for Prodev vehicle simulations.</description>
+  <description>Qt teleoperation and odometry display for the Prodev wheel-leg robot.</description>
   <maintainer email="maintainer@example.com">Prodev Maintainer</maintainer>
   <license>GPL-3.0-only</license>
   <buildtool_depend>ament_cmake</buildtool_depend>

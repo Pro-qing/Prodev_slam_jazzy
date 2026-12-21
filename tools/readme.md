@@ -1,64 +1,73 @@
-# Tools 工具
+# Tools
 
-本目录用于存放项目辅助工具和脚本。
+> **English | [简体中文](readme_CN.md) | [Project README](../README.md)**
 
-## 可用工具
+This directory stores project helper tools and scripts.
 
-### Docker 工具
-- `scripts/docker_run.sh` — Docker 容器快速启动脚本（详见 `scripts/readme.md`）
+## Available Tools
 
-### SLAM 工具
+### Docker
 
-#### 地图保存
-```bash
-# 冻结 Cartographer 轨迹
+- `scripts/docker_run.sh` — Quickly start the Docker container. See the [script guide](../scripts/readme.md).
+
+### SLAM
+
+#### Save a Map
+
+~~~bash
+# Freeze the Cartographer trajectory
 ros2 service call /finish_trajectory cartographer_ros_msgs/srv/FinishTrajectory "{trajectory_id: 0}"
 
-# 保存为 pbstream 格式
+# Save in pbstream format
 ros2 service call /write_state cartographer_ros_msgs/srv/WriteState "{filename: '/ros2_ws/map.pbstream'}"
 
-# 从容器复制到主机
+# Copy from the container to the host
 docker cp prodev_jazzy_container:/ros2_ws/map.pbstream ~/map.pbstream
-```
+~~~
 
-#### 键盘控制
-```bash
+#### Keyboard Control
+
+~~~bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
+~~~
 
-#### TF 调试
-```bash
-# 查看 TF 树
+#### TF Debugging
+
+~~~bash
+# View the TF tree
 ros2 run tf2_tools view_frames
 
-# 监听两个坐标系之间的 TF
+# Listen to the transform between two frames
 ros2 run tf2_ros tf2_echo odom base_link
 
-# 查看话题列表
+# List topics
 ros2 topic list
 
-# 查看话题频率
+# Check topic frequencies
 ros2 topic hz /scan
 ros2 topic hz /odom
-```
+~~~
 
-#### 节点诊断
-```bash
-# 查看运行中的节点
+#### Node Diagnostics
+
+~~~bash
+# List running nodes
 ros2 node list
 
-# 查看节点信息
+# Show node information
 ros2 node info /cartographer_node
 
-# 查看日志
+# View logs
 ros2 topic echo /rosout --field name --field msg 2>&1 | grep -i cartographer
-```
+~~~
 
-### 构建工具
-```bash
-# colcon 构建
+### Build Tools
+
+~~~bash
+# Build with colcon
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
 
-# 构建单个包
+# Build one package
 colcon build --packages-select Prodev_slam
+~~~
