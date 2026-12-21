@@ -1,5 +1,7 @@
 # Changelog
 
+> **English** | [简体中文](CHANGELOG_CN.md) | [Project README](README.md)
+
 All notable changes to this project will be documented in this file.
 
 ## [0.1.1-pre] - 2026-12-17

@@ -1,33 +1,35 @@
-# 发布指南
+# Release Guide
 
-以下以 `0.0.4` 为例。实际发布时根据[版本规则](VERSIONING.md)选定版本。所有命令从 Git 仓库根目录执行，宿主机只需 Git 和 Docker。ROS 构建、仿真、测试和版本脚本都在容器中运行。
+> **English** | [简体中文](RELEASE_CN.md) | [Project README](../README.md)
 
-## 1. 配置主分支保护
+This guide uses version `0.0.4` as an example. Choose the actual version according to the [versioning rules](VERSIONING.md). Run all commands from the Git repository root. The host only needs Git and Docker. Run ROS builds, simulation, tests, and version scripts inside the container.
 
-维护者在工作流合入且 `Version gate` 至少运行一次后，在 GitHub 的 **Settings → Rules → Rulesets** 或分支保护设置中对 `main` 启用以下规则。
+## 1. Configure Main Branch Protection
 
-- 要求通过 PR 合并，选择 `Version gate` 为必需状态检查，要求分支在合并前与 `main` 同步。
-- 禁止强制推送和删除，核对管理员绕过权限。审查对 `.github/workflows/` 和发布脚本的修改。
-- 确认 Actions 可以读工作流记录，发布任务可以写标签及 Release。若标签也受保护，核对允许创建 `v*` 标签的身份。
+After the workflow has been merged and `Version gate` has run at least once, maintainers should enable the following rules for `main` under GitHub **Settings → Rules → Rulesets** or the branch protection settings.
 
-这些设置由仓库维护者在 GitHub 上完成。工作流本身不会开启分支保护，直接推送 `main` 也不会触发发布。
+- Require pull requests and select `Version gate` as a required status check. Require the branch to be up to date before merging.
+- Prohibit force pushes and deletion, and review administrator bypass permissions. Review changes to `.github/workflows/` and release scripts.
+- Confirm that Actions can read workflow records and the release job can write tags and Releases. If tags are also protected, confirm which identities can create `v*` tags.
 
-## 2. 准备发布 PR
+Repository maintainers configure these settings in GitHub. The workflow does not enable branch protection, and pushing directly to `main` does not trigger a release.
 
-先将本次要交付的功能和修复合入 `main`。确认工作区干净，`origin` 指向上游仓库，使用完整的 Git 克隆。
+## 2. Prepare a Release PR
+
+First merge the features and fixes for this delivery into `main`. Confirm that the working tree is clean, `origin` points to the upstream repository, and the repository is a full Git clone.
 
 ```bash
 git fetch origin --prune --tags
 git switch -c release/v0.0.4 origin/main
 ```
 
-1. 将根目录 `VERSION` 改为 `0.0.4`。按包审查 `package.xml`，保留与本次交付无关的版本。
-2. 将两份日志中的 `0.0.4-pre` 节改为 `## [0.0.4] - YYYY-MM-DD`，填入相同的实际发布日期。两份日志各保留一个正式节和具体内容，检查中英文条目一致。
-3. 创建 `docs/v0.0.4_release.md`，写明主要变化、使用方式、兼容性、验证结果和已知限制。该文件全文作为 GitHub Release 正文，可参考[上次发布说明](v0.0.3_release.md)。
+1. Set the root `VERSION` file to `0.0.4`. Review each `package.xml` and keep versions unchanged for packages unrelated to this release.
+2. Change the `0.0.4-pre` section in both changelogs to `## [0.0.4] - YYYY-MM-DD`, using the same actual release date. Keep one formal section with concrete entries in each changelog, and check that the English and Chinese entries match.
+3. Create `docs/v0.0.4_release.md` with the main changes, usage, compatibility, validation results, and known limitations. This file becomes the full GitHub Release description. See the [previous release notes](v0.0.3_release.md) for reference.
 
-## 3. 在 Docker 中验证
+## 3. Verify in Docker
 
-普通开发分支也可执行以下版本检查。已有 `prodev_jazzy:latest` 镜像时可以直接运行第二条命令。发布前用当前 Dockerfile 重新构建镜像，需要时加上 `--build-arg MIRROR=ustc`。
+You can run these version checks on a regular development branch. If the `prodev_jazzy:latest` image already exists, you can run the second command directly. Before a release, rebuild the image from the current Dockerfile. Add `--build-arg MIRROR=ustc` if needed.
 
 ```bash
 docker build -t prodev_jazzy:latest .
@@ -37,37 +39,37 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
     python3 -B scripts/check_version.py --base origin/main'
 ```
 
-脚本从当前分支和工作区读取候选内容。普通 PR 来自 Fork 时，先获取上游 `main` 和标签，再将 `--base` 改为对应的 `upstream/main`。CI 使用 PR 的基线提交和来源分支。
+The script reads the candidate content from the current branch and working tree. For a regular PR from a fork, fetch upstream `main` and the tags first, then change `--base` to the corresponding `upstream/main`. CI uses the PR base commit and source branch.
 
-以下命令在一次性容器的 `/qa` 中重新构建完整源码，覆盖镜像中未预装的 `prodev_control`。检查七个包的安装结果，并运行 Qt 离屏测试和 MID-360 无界面仿真。任一测试包失败或没有执行用例都会阻止发布。
+The following command rebuilds the complete source tree in a disposable container under `/qa`, including `prodev_control`, which is not preinstalled in the image. It checks the installation of seven packages and runs the Qt offscreen tests and the headless MID-360 simulation. A failing test package or a package with no executed tests blocks the release.
 
 ```bash
 docker run --rm --network none --entrypoint /bin/bash \
   -v "$PWD:/qa/src:ro" -w /qa prodev_jazzy:latest src/scripts/test_release.sh
 ```
 
-在支持图形显示的主机上执行 `bash scripts/docker_run.sh --gui`，进入容器后按[轮腿模型验收步骤](../Prodev_model/readme.md#gazebo-控制与状态反馈p0-已完成)进行人工回归。将结果或未测原因写入 PR，自动测试不覆盖这些操作。
+On a host with graphics support, run `bash scripts/docker_run.sh --gui`. Then follow the [wheel-leg model acceptance steps](../Prodev_model/readme.md#gazebo-control-and-state-feedback-p0-complete) for manual regression. Record the results or explain why a check was not run in the PR. Automated tests do not cover these operations.
 
-- [ ] Gazebo 正常显示，导轨模式下两个控制器均为 `active`。
-- [ ] `/clock` 正常前进，`/joint_states` 有八个关节，六个腿部位置接口已被占用。
-- [ ] 六秒蹲起后恢复初始姿态，左右轮 TF 随动，稳态误差小于 `0.01 rad`。
+- [ ] Gazebo renders correctly, and both controllers are `active` in test-rail mode.
+- [ ] `/clock` advances, `/joint_states` contains eight joints, and all six leg position interfaces are claimed.
+- [ ] After a six-second squat, the robot returns to its initial pose, both wheel TFs move with the wheels, and the steady-state error is below `0.01 rad`.
 
-## 4. 合并与核验
+## 4. Merge and Verify
 
-提交发布文件后推送发布分支，创建面向 `main` 的 PR。等待 `Version gate` 的版本检查、镜像构建和 Docker 测试全部通过。推荐使用合并提交或 Squash 合并，保证最终提交的第一父提交是发布前的 `main`。多提交 Rebase 合并可能使第一父提交已含新版本。
+Push the release branch after committing the release files, then create a PR targeting `main`. Wait for the `Version gate` version check, image build, and Docker tests to pass. A merge commit or Squash merge is recommended so the final commit's first parent is the pre-release `main`. A multi-commit Rebase merge may make the first parent already contain the new version.
 
-合并后查看 `Publish release`。工作流检出 PR 的实际合并提交，复核版本和第一父提交，并通过 Actions 记录核对 PR 编号、来源分支、头提交和 Docker 测试的 Git 树。核对一致才创建带注释的标签，并使用发布说明创建 GitHub Release。关闭未合并的 PR、合并普通分支或来自 Fork 的 PR 都不会发布。
+After merging, inspect `Publish release`. The workflow checks out the actual PR merge commit, verifies the version and first parent, and compares the PR number, source branch, head commit, and Docker test Git tree against the Actions records. It creates an annotated tag and GitHub Release from the release notes only when these records match. Closing an unmerged PR, merging a regular branch, or merging a PR from a fork does not publish a release.
 
 ```bash
 git fetch origin --tags
 git rev-parse 'refs/tags/v0.0.4^{commit}'
 ```
 
-将输出与 PR 合并提交 SHA 比较，在 GitHub Releases 核对标签、标题和正文。下一个开发周期开始时，再为下一目标版本添加双语 `-pre` 节。
+Compare the output with the PR merge commit SHA, then check the tag, title, and body on GitHub Releases. At the start of the next development cycle, add a `-pre` section for the next target version.
 
-## 5. 处理失败
+## 5. Troubleshooting
 
-- PR 检查失败时，在原发布分支修复并重新测试。合并前如果 `main` 前进，先同步分支，让测试覆盖最终内容。
-- 合并后遇到网络或权限问题，修复后重新运行原 `Publish release`。同名标签指向同一提交时可以补建缺失的 Release，已有 Release 保留原文。
-- 找不到对应的成功测试记录、代码树不一致或标签指向其他提交时，检查 Actions 日志及 Git 历史。不要强推、删除或移动已发布标签。
-- 发布后发现问题时，在 `hotfix/*` 修复或通过 PR 回退有问题的功能，保留版本历史，再走一个更高版本的发布流程。
+- If a PR check fails, fix the issue on the existing release branch and test again. If `main` advances before merging, sync the branch so the final content is tested.
+- If a network or permissions problem occurs after merging, fix it and rerun the original `Publish release` workflow. If a tag with the same name points to the same commit, the missing Release can be created. Keep an existing Release body unchanged.
+- If the matching successful test record cannot be found, the Git tree differs, or the tag points to another commit, inspect the Actions logs and Git history. Do not force-push, delete, or move a published tag.
+- If a problem is found after release, fix it on `hotfix/*` or revert the affected feature in a PR. Keep the version history and follow the release process with a higher version.

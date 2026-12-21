@@ -1,6 +1,8 @@
 # 轮腿机器人运动控制方案
 
-**整体设计与阶段记录** · [返回功能包说明](../readme.md)
+> [English](control_design.md) | 简体中文 | [项目 README](../../README.md)
+
+**整体设计与阶段记录** · [返回中文功能包说明](../readme_CN.md)
 
 ## 1. 背景与目标
 

@@ -1,53 +1,26 @@
-# Benchmarks 性能基准
+# Wheel-Leg Robot Performance Records
 
-本目录用于存放项目性能基准测试记录。
+> **English | [简体中文](readme_CN.md) | [Project README](../README.md)**
 
-## Cartographer SLAM 建图性能
+This directory stores reproducible experiment data. Record results only after the related interfaces and control behavior have entered the main branch.
 
-### 测试环境
+## Experiment Metadata
 
-- **操作系统**：Ubuntu 24.04 (Noble)
-- **ROS2 版本**：Jazzy Jalisco
-- **仿真器**：Gazebo Sim 8.11.0
-- **物理引擎**：DartSim
-- **CPU**：待补充
-- **GPU**：NVIDIA RTX 5070（仅用于渲染，SLAM 不依赖 GPU）
-- **运行方式**：Docker 容器
+- Source commit and parameter files
+- ROS 2 and Gazebo versions
+- Physics engine and simulation step size
+- Actual control and sensor frequencies
+- Robot initial pose, leg length, and wheel configuration
+- Experiment duration and external disturbances
 
-### 参考指标
+## Planned Measurements
 
-| 指标 | 参考值 |
-|------|--------|
-| LiDAR 扫描频率 | 10 Hz |
-| IMU 数据频率 | 100 Hz |
-| 里程计频率 | 100 Hz |
-| 地图分辨率 | 0.05m |
-| Cartographer 子图发布周期 | 0.3s |
-| Cartographer 位姿发布周期 | 5ms |
-| TF 发布频率 | ~17 Hz (DiffDrive) |
+| Area | Measurements |
+| --- | --- |
+| Balance | Pitch error, settling time, drift, wheel torque, and repeatability of disturbance recovery |
+| Driving | Forward and reverse tracking error, turning response, stopping distance, and wheel slip |
+| Lifting | Height tracking, residual rolling, pitch response, and recovery at each height |
+| Jumping | Takeoff consistency, airborne attitude, landing contact, and recovery success rate |
+| SLAM | Mapping stability, localization drift, CPU, and memory after wheel-leg sensors and odometry are connected |
 
-### 系统资源参考
-
-| 资源 | Cartographer 运行时参考 |
-|------|------------------------|
-| CPU 占用 | 待测量 |
-| 内存占用 | 待测量 |
-| 地图文件大小 | ~3.0 MB (pbstream) |
-
-### 测试方法
-
-```bash
-# 启动仿真 + SLAM
-ros2 launch Prodev_slam slam_sim.launch.py
-
-# 新终端监控资源
-docker exec -it prodev_jazzy_container bash
-top -p $(pgrep -d',' -f cartographer)
-
-# 或使用 ros2 topic hz 检查话题频率
-ros2 topic hz /scan
-ros2 topic hz /odom
-ros2 topic hz /tf
-```
-
-> 详细基准测试数据待补充。
+SLAM metrics from earlier simulations do not represent current wheel-leg platform performance. Establish a new baseline after validating the wheel-leg `/scan`, `/odom`, and TF links.

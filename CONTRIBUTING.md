@@ -1,5 +1,7 @@
 # Contributing to Prodev SLAM Jazzy
 
+> **English** | [简体中文](CONTRIBUTING_CN.md) | [Project README](README.md)
+
 Thank you for your interest in contributing to this project!
 
 ## How to Contribute
