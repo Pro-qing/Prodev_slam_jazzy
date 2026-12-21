@@ -1,78 +1,59 @@
 # Prodev Control
 
-## 1. 功能包简介
+`prodev_control` 为轮腿模型提供俯仰平衡、前进速度和转向控制。节点订阅 IMU、关节状态、速度与升降指令，发布左右轮力矩、腿部关节轨迹和里程计。跳跃控制尚未实现。
 
-`prodev_control` 负责规划双轮轮腿机器人的状态估计、平衡和行驶控制。当前交付为 **P1.0 工程骨架和设计文档**。可以独立构建、安装和查询功能包，暂时没有可运行的节点或启动文件。
+## 运行
 
-## 2. 开发环境
-
-构建空包需要 ROS 2 Jazzy、`colcon`、`ament_cmake` 和支持 C++17 的编译器。后续仿真联调使用 Gazebo Harmonic 和 `ros2_control`。
-
-## 3. 项目目录结构
-
-```text
-Prodev_control/
-├── CMakeLists.txt
-├── package.xml
-├── readme.md
-├── config/                  控制参数与限制
-├── include/prodev_control/   algorithm/、controller/、estimator/、common/
-├── src/                     algorithm/、controller/、estimator/、nodes/
-├── launch/                  启动文件
-├── test/                    算法与接口测试
-└── doc/
-    ├── 方案.md
-    └── images/              仿真截图与实验曲线
-```
-
-预留目录用 `.gitkeep` 保留，加入实际文件后可移除对应占位文件。
-
-## 4. 功能模块划分
-
-| 模块 | 预期职责 | 输入与输出 |
-| --- | --- | --- |
-| `algorithm` | 独立于 ROS 的控制算法与滤波器 | 误差、采样间隔 → 控制量或滤波值 |
-| `estimator` | 统一坐标系、时间戳和单位 | IMU、关节测量 → 姿态和速度 |
-| `controller` | 管理运行状态，计算平衡和转向力矩 | 运动目标、状态估计 → 左右轮力矩 |
-| `common` | 共享状态、单位约定和数据结构 | 供算法、估计器和控制器共同使用 |
-| `nodes` | 接入 ROS 2，调度控制循环并发布结果 | 消息与内部数据结构间的转换 |
-
-## 5. 与其他功能包的关系
-
-- `prodev_model` 提供模型和 Gazebo 适配，已支持六个腿部关节的位置控制和八个关节的状态反馈。两轮目前可自由滚动。
-- `prodev_control` 将使用模型反馈维持平衡，在无遥控输入时保持零目标速度。
-- `prodev_control_ui` 提供 Qt 操作界面，发送驾驶请求并显示里程计反馈。
-
-## 6. ROS 2 通信接口规划
-
-本包将读取 `/imu`、`/joint_states` 和 `/cmd_vel`，向双轮力矩控制器下发指令，并向遥控台提供 `/odom`。腿部轨迹和跳跃请求留到后续阶段。各话题的消息类型、方向及现状见[技术方案](doc/方案.md)第 6 节。
-
-## 7. 编译方法
-
-在安装了 Jazzy 且能看到本包源码的工作区根目录执行以下命令。仓库默认的 Docker 镜像和 `--dev` 挂载列表尚未包含本包。
+推荐在项目 Docker 开发容器中，从 `/ros2_ws` 启动完整系统。启动 Gazebo 空白世界、平衡控制、Gazebo GUI 和遥控 UI，并关闭跳跃控件。
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-colcon list --packages-select prodev_control
-colcon build --packages-select prodev_control
+cd /ros2_ws
+colcon build --packages-up-to prodev_control_ui Prodev_bringup --symlink-install
 source install/setup.bash
-ros2 pkg prefix --share prodev_control
+ros2 launch Prodev_bringup wheel_leg_control.launch.py
 ```
 
-最后一条命令应返回包的共享目录，其中包含 `readme.md` 和 `doc/方案.md`。`ros2 pkg executables prodev_control` 在此阶段应无输出。
+`W/S` 驾驶，`A/D` 转向，`Q/E` 调整目标机身高度，空格停车。速度滑块上限为 `0.50 m/s` 和 `1.50 rad/s`。单独运行 `ros2 launch prodev_control balance_empty.launch.py` 会启动无 GUI 的平衡仿真。
 
-## 8. 开发路线图
+## 控制与安全
 
-- [x] P1.0 创建可构建的空包与方案文档。
-- [ ] P1.1–P1.3 核对模型，接入 IMU 和双轮力矩接口。
-- [ ] P1.4–P1.5 验证状态估计和无导轨零速平衡。
-- [ ] P1.6–P1.8 接入速度与转向控制、Qt 遥控台和里程计。
-- [ ] P2 研究变腿长平衡、跳跃与落地缓冲。
+- 速度目标来自 `/cmd_vel`，控制器限幅为 `±0.50 m/s` 和 `±1.50 rad/s`。差速轮速估算偏航速度，由差分轮力矩实现转向。
+- `cmd_vel` 超过 250 ms 未更新时回到零速平衡。
+- `/cmd_lift` 的 `1` / `-1` / `0` 分别表示上升、下降和停止调节。机身高度按 `0.02 m/s` 调整，目标范围为 `0.468–0.545 m`。
+- 升降只在驾驶目标为零且车轮停稳后启动。升降期间暂停速度 PI、保持俯仰平衡并拒绝驾驶目标。松开 Q/E 后保持当前高度，待左右腿都到达目标姿态后恢复驾驶。
+- `/odom` 的线速度与角速度由轮速估算。`pose.pose.position.z` 根据左右腿关节角的正运动学估算，假设双腿对称且车轮接触平坦地面。
+- 发生反馈超时、倾角越界或轮速超限时，控制器清零力矩并请求暂停 Gazebo。
+- 容器内短时空白世界测试已确认 `/odom`、直行、转向与高度反馈均有输出。升降至最大高度时观察到最高约 `0.87 m/s` 的估算速度，松开后仍有残余滚动，因此高度变化下的动态平衡尚未通过验证，操作时需谨慎。
 
-## 9. 技术方案与参考资料
+`pitch_trim_height_gain_rad_per_m` 可用于校准不同机身高度下的平衡角偏置，默认值为 `0.0`。当前自动测试验证了控制器混合、速度估算、逆运动学边界和 UI 输入。短时仿真已观察到驾驶和转向响应，但升降后的持续滚动说明高度补偿与升降动态仍需调参。抗扰、重复运行和 GUI 联调尚未验证。
 
-阅读[轮腿机器人运动控制方案](doc/方案.md)了解控制框图、假设、开发顺序与实验记录模板。核对已有行为时，参照仓库中的 `Prodev_model/readme.md` 和 `Prodev_control_ui/doc/方案.md`。
+## 主要接口与配置
 
-## 10. 当前开发状态
+| 方向 | ROS 2 接口 | 说明 |
+| --- | --- | --- |
+| 输入 | `/imu` · `sensor_msgs/msg/Imu` | 机身姿态与俯仰角速度 |
+| 输入 | `/joint_states` · `sensor_msgs/msg/JointState` | 轮速和两侧腿关节反馈 |
+| 输入 | `/cmd_vel` · `geometry_msgs/msg/Twist` | `linear.x` 为前进速度，`angular.z` 为偏航速度 |
+| 输入 | `/cmd_lift` · `std_msgs/msg/Int8` | 升降方向 |
+| 输出 | `/wheel_effort_controller/commands` · `std_msgs/msg/Float64MultiArray` | 左右轮力矩 |
+| 输出 | `/leg_trajectory_controller/joint_trajectory` · `trajectory_msgs/msg/JointTrajectory` | 对称腿姿轨迹 |
+| 输出 | `/odom` · `nav_msgs/msg/Odometry` | 线速度、偏航速度、平面里程计和估算机身高度 |
+| 服务 | `/world/empty/control` · `ros_gz_interfaces/srv/ControlWorld` | 启动和故障暂停 Gazebo |
 
-P1.0 仅安装文档和包元数据，不加载控制器，也不发布或订阅话题。下一步是按方案 P1.1 检查默认腿姿的轮地接触和质心位置，并记录模型参数版本。
+参数位于 `config/balance.yaml`，包括平衡增益、轮距、运动限幅、命令超时、腿长和机身高度范围。平衡参数可通过 `balance_params:=/path/to/file.yaml` 覆盖。模型几何参数需与 `prodev_model/config/physical_params.yaml` 保持一致。
+
+## 构建与测试
+
+在 Docker 容器内执行以下命令。
+
+```bash
+cd /ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-up-to prodev_control_ui Prodev_bringup --symlink-install
+source install/setup.bash
+colcon test --packages-select prodev_control prodev_control_ui Prodev_bringup --return-code-on-test-failure
+colcon test-result --verbose
+```
+
+单元测试覆盖四元数与轮速估算、差分转向力矩、平衡控制、腿部高度逆运动学、UI 高度反馈和整合启动时的跳跃禁用。

@@ -6,10 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Add a Gazebo IMU sensor to `base_link` at 100 Hz, publish `sensor_msgs/msg/Imu` on `/imu` through `ros_gz_bridge` with ROS frame ID `base_link`, and provide `wheel_leg_imu.sdf` for IMU simulation.
+- Add forward speed and yaw-rate control with command timeouts, wheel odometry, and configurable drive limits to `prodev_control`.
+- Add symmetric leg kinematics and stopped-only body-height adjustment, with height reported through `/odom` and shown in the Qt console.
+- Add an integrated Gazebo, controller, and teleoperation launch, with an option to disable the unimplemented jump control.
 
 ### Changed
 - Expand the `prodev_model` README with the control experiment design, operating procedure, observation metrics, expected results, and acceptance criteria.
 - Verify positive and negative effort commands for both Gazebo wheel joints. Confirm the corresponding position and velocity responses, with wheel velocity returning to approximately zero after a zero-effort command.
+- Update control, bringup, and console documentation. Extend the controller and Qt tests for driving, turning, and body-height feedback.
+- Record residual rolling observed during height changes and the remaining simulation validation gaps.
 
 ## [0.1.0] - 2026-12-16
 

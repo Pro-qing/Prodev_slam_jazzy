@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <vector>
@@ -24,6 +25,7 @@ struct OdometrySample {
   double linear;
   double angular;
   std::chrono::steady_clock::time_point received;
+  double height = std::numeric_limits<double>::quiet_NaN();
 };
 
 class Console : public QWidget {
@@ -33,7 +35,8 @@ public:
   using SendLift = std::function<void(std::int8_t)>;
   using ReadOdometry = std::function<std::optional<OdometrySample>()>;
 
-  Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read);
+  Console(SendCommand send, SendJump send_jump, SendLift send_lift, ReadOdometry read,
+          bool jump_enabled = true);
 
 protected:
   bool eventFilter(QObject *object, QEvent *event) override;
@@ -60,6 +63,7 @@ private:
   SendJump send_jump_;
   SendLift send_lift_;
   ReadOdometry read_;
+  bool jump_enabled_ = true;
   QSvgRenderer artwork_;
   QPixmap background_;
   std::vector<std::pair<QWidget *, QRectF>> controls_;
@@ -70,7 +74,7 @@ private:
   bool jump_key_held_ = false;
   bool jump_button_held_ = false;
   QTimer jump_feedback_timer_;
-  QLabel *status_, *command_, *linear_reading_, *angular_reading_;
+  QLabel *status_, *command_, *linear_reading_, *angular_reading_, *height_reading_;
   QLabel *linear_target_, *angular_target_;
   QSlider *linear_slider_, *angular_slider_;
 };

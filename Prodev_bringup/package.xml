@@ -12,6 +12,9 @@
   <depend>launch</depend>
   <depend>launch_ros</depend>
   <depend>Prodev_simulation</depend>
+  <exec_depend>prodev_control</exec_depend>
+  <exec_depend>prodev_control_ui</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
