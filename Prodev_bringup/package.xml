@@ -2,16 +2,14 @@
 <package format="3">
   <name>Prodev_bringup</name>
   <version>0.0.3</version>
-  <description>Top-level bringup package for Prodev SLAM Jazzy system</description>
+  <description>Top-level bringup package for the Prodev wheel-leg robot</description>
   <maintainer email="maintainer@example.com">Prodev Maintainer</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
-  <buildtool_depend>ament_cmake_python</buildtool_depend>
-
   <depend>launch</depend>
   <depend>launch_ros</depend>
-  <depend>Prodev_simulation</depend>
+  <exec_depend>prodev_model</exec_depend>
   <exec_depend>prodev_control</exec_depend>
   <exec_depend>prodev_control_ui</exec_depend>
   <exec_depend>ros_gz_sim</exec_depend>

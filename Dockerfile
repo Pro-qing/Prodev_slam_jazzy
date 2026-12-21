@@ -64,7 +64,6 @@ RUN mkdir -p ${ROS_WS}/src
 WORKDIR ${ROS_WS}
 
 # Copy source packages
-COPY Prodev_simulation/ ${ROS_WS}/src/Prodev_simulation/
 COPY Prodev_bringup/ ${ROS_WS}/src/Prodev_bringup/
 COPY Prodev_slam/ ${ROS_WS}/src/Prodev_slam/
 COPY Prodev_control_ui/ ${ROS_WS}/src/Prodev_control_ui/

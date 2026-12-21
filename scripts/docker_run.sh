@@ -1,5 +1,5 @@
 #!/bin/bash
-# Docker run script for Prodev SLAM Jazzy
+# Docker run script for the Prodev wheel-leg robotics workspace
 # Usage: bash scripts/docker_run.sh [options]
 #   --build      Force rebuild Docker image
 #   --no-cache   Rebuild without Docker cache (use when source code changed)
@@ -123,7 +123,6 @@ fi
 if [ "$DEV" = true ]; then
     echo "Development mode: mounting local source code..."
     RUN_ARGS+=(
-        --volume="${PROJECT_ROOT}/Prodev_simulation:/ros2_ws/src/Prodev_simulation"
         --volume="${PROJECT_ROOT}/Prodev_bringup:/ros2_ws/src/Prodev_bringup"
         --volume="${PROJECT_ROOT}/Prodev_slam:/ros2_ws/src/Prodev_slam"
         --volume="${PROJECT_ROOT}/Prodev_control_ui:/ros2_ws/src/Prodev_control_ui"
