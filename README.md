@@ -15,6 +15,7 @@ The current priority is stable operation across different leg lengths, including
 | `Prodev_bringup` | Launch entry points that combine the wheel-leg model, controllers, and teleoperation UI |
 | `prodev_control_ui` | Qt interface for driving, lifting, and odometry display |
 | `prodev_sensor` | Standalone MID-360 Gazebo and RViz test stand |
+| `prodev_camera` | Standalone D455-style Gazebo and RViz camera test stand |
 | `Prodev_slam` | Cartographer configuration and historical maps, pending wheel-leg sensor-chain validation |
 
 ## Current Status and Development Direction
@@ -22,6 +23,7 @@ The current priority is stable operation across different leg lengths, including
 - The wheel-leg model, balance and driving control, stopped-robot lifting, and Qt teleoperation are integrated on `main`.
 - Short static-balance and driving checks have been recorded. Residual rolling has been observed during lifting. Disturbance recovery, repeated runs, and tests across the full height range remain to be completed.
 - Jump and landing control are not implemented. The wheel-leg model is not yet connected to the onboard LiDAR `/scan` topic.
+- The D455-style RGB, infrared, depth, CameraInfo, and optical TF streams run on a standalone camera stand. Camera mounting on the wheel-leg model and camera-to-base calibration remain future integration work.
 - The next stages cover model and simulation interfaces, balance and variable-leg-length motion, jump control, perception and SLAM, and physical deployment.
 
 See the [development roadmap](docs/ROADMAP.md#development-stages) or the [roadmap in Chinese](docs/ROADMAP_CN.md#开发阶段) for goals and acceptance criteria.
@@ -67,6 +69,7 @@ The jump control is disabled in this launch. Dynamic balance during lifting is s
 - [Teleoperation inputs and display](Prodev_control_ui/doc/teleop_ui.md#inputs-and-displays) · [中文版](Prodev_control_ui/doc/teleop_ui_CN.md#输入与显示)
 - [Teleoperation ROS 2 interfaces](Prodev_control_ui/doc/teleop_ui.md#ros-2-interfaces) · [中文版](Prodev_control_ui/doc/teleop_ui_CN.md#ros-2-接口)
 - [MID-360 test stand](Prodev_sensor/src/livox_lidar_simulation/README.md#launch-the-test-stand) · [中文版](Prodev_sensor/src/livox_lidar_simulation/README_CN.md#启动台架)
+- [D455-style camera test stand](Prodev_sensor/src/prodev_camera/README.md) · [中文版](Prodev_sensor/src/prodev_camera/README_CN.md)
 - [Bringup launch entry points](Prodev_bringup/README.md) · [中文版](Prodev_bringup/README_CN.md)
 - [Performance records](benchmarks/readme.md) · [中文版](benchmarks/readme_CN.md)
 - [Developer tools](tools/readme.md) · [中文版](tools/readme_CN.md)

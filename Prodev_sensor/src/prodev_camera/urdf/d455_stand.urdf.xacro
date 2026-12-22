@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<robot name="d455_stand" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="d455.xacro"/>
+  <xacro:arg name="image_noise_stddev" default="0.005"/>
+  <xacro:arg name="depth_noise_stddev" default="0.01"/>
+  <xacro:property name="image_noise" value="$(arg image_noise_stddev)"/>
+  <xacro:property name="depth_noise" value="$(arg depth_noise_stddev)"/>
+
+  <material name="stand_finish"><color rgba="0.22 0.34 0.39 1"/></material>
+  <link name="stand"/>
+
+  <!-- Simple, static bench stand for isolated sensor tests.
+       简易静态台架用于单独测试相机，不依附机器人本体。 -->
+  <joint name="stand_foot_joint" type="fixed">
+    <parent link="stand"/><child link="stand_foot"/>
+    <origin xyz="-0.10 0 0.025"/>
+  </joint>
+  <link name="stand_foot">
+    <visual><geometry><box size="0.42 0.34 0.05"/></geometry><material name="stand_finish"/></visual>
+    <collision><geometry><box size="0.42 0.34 0.05"/></geometry></collision>
+    <inertial><mass value="3.0"/><inertia ixx="0.0301" ixy="0" ixz="0" iyy="0.0442" iyz="0" izz="0.0725"/></inertial>
+  </link>
+  <joint name="stand_post_joint" type="fixed">
+    <parent link="stand"/><child link="stand_post"/>
+    <origin xyz="-0.10 0 0.54"/>
+  </joint>
+  <link name="stand_post">
+    <visual><geometry><box size="0.04 0.04 0.98"/></geometry><material name="stand_finish"/></visual>
+    <collision><geometry><box size="0.04 0.04 0.98"/></geometry></collision>
+    <inertial><mass value="0.8"/><inertia ixx="0.0645" ixy="0" ixz="0" iyy="0.0645" iyz="0" izz="0.00021"/></inertial>
+  </link>
+  <joint name="stand_arm_joint" type="fixed">
+    <parent link="stand"/><child link="stand_arm"/>
+    <origin xyz="-0.015 0 1.025"/>
+  </joint>
+  <link name="stand_arm">
+    <visual><geometry><box size="0.19 0.045 0.035"/></geometry><material name="stand_finish"/></visual>
+    <collision><geometry><box size="0.19 0.045 0.035"/></geometry></collision>
+    <inertial><mass value="0.25"/><inertia ixx="0.00012" ixy="0" ixz="0" iyy="0.00078" iyz="0" izz="0.00079"/></inertial>
+  </link>
+  <joint name="stand_camera_plate_joint" type="fixed">
+    <parent link="stand"/><child link="stand_camera_plate"/>
+    <origin xyz="0.08 0 1.047"/>
+  </joint>
+  <link name="stand_camera_plate">
+    <visual><geometry><box size="0.16 0.14 0.006"/></geometry><material name="stand_finish"/></visual>
+    <collision><geometry><box size="0.16 0.14 0.006"/></geometry></collision>
+    <inertial><mass value="0.18"/><inertia ixx="0.000295" ixy="0" ixz="0" iyy="0.000385" iyz="0" izz="0.000385"/></inertial>
+  </link>
+  <xacro:realsense_d455 parent="stand_camera_plate" name="d455" xyz="0 0 0.017" sim="true"
+                       image_noise_stddev="${image_noise}" depth_noise_stddev="${depth_noise}"/>
+  <gazebo><static>true</static></gazebo>
+</robot>

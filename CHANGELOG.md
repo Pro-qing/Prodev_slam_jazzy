@@ -13,12 +13,15 @@ All notable changes to this project will be documented in this file.
 - Add forward speed and yaw-rate control with command timeouts, wheel odometry, and configurable drive limits to `prodev_control`.
 - Add symmetric leg kinematics and stopped-only body-height adjustment, with height reported through `/odom` and shown in the Qt console.
 - Add an integrated Gazebo, controller, and teleoperation launch, with an option to disable the unimplemented jump control.
+- Add the independent `prodev_camera` package with a D455-style Gazebo Harmonic test stand, RGB, infrared, depth, CameraInfo, optical TF, and geometry-derived depth noise.
+- Add the public D455 external mesh to the camera package and publish an RGB colorized depth visualization on `/d455/depth/image_color` while retaining metric `32FC1` depth.
 
 ### Changed
 - Expand the `prodev_model` README with the control experiment design, operating procedure, observation metrics, expected results, and acceptance criteria.
 - Verify positive and negative effort commands for both Gazebo wheel joints. Confirm the corresponding position and velocity responses, with wheel velocity returning to approximately zero after a zero-effort command.
 - Update control, bringup, and console documentation. Extend the controller and Qt tests for driving, turning, and body-height feedback.
 - Record residual rolling observed during height changes and the remaining simulation validation gaps.
+- Update the bilingual project guides, camera package README, release checks, and pull request template to document the standalone camera workflow.
 
 ## [0.1.0] - 2026-12-16
 

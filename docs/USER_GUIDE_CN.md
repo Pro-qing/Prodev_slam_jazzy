@@ -2,7 +2,7 @@
 
 > [English](USER_GUIDE.md) | **简体中文** | [项目 README](../README.md)
 
-本手册说明如何启动当前轮腿整车仿真、使用 Qt 遥控界面、检查主要 ROS 2 接口并处理常见启动问题。模型导轨实验和 MID-360 台架操作见各自的专用说明。
+本手册说明如何启动当前轮腿整车仿真、使用 Qt 遥控界面、检查主要 ROS 2 接口并处理常见启动问题。模型导轨实验、MID-360 台架和 D455 风格相机台架操作见各自的专用说明。
 
 ## 环境准备
 
@@ -64,5 +64,6 @@ ros2 topic echo /odom --once
 
 - [模型预览与测试导轨实验](../Prodev_model/readme_CN.md)
 - [MID-360 独立仿真台架](../Prodev_sensor/src/livox_lidar_simulation/README_CN.md)
+- [D455 风格独立相机仿真台架](../Prodev_sensor/src/prodev_camera/README_CN.md)
 - [控制器参数、话题与安全行为](../Prodev_control/readme_CN.md)
 - [遥控界面按键与话题说明](../Prodev_control_ui/doc/teleop_ui_CN.md)

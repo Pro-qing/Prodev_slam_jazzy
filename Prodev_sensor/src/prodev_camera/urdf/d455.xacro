@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- D455-style module with public-profile optics and scene-rendered streams.
+       D455 风格相机模块，按公开规格布置光学坐标系并由场景渲染图像。 -->
+  <xacro:macro name="realsense_d455" params="parent name:=d455 xyz:='0 0 0' rpy:='0 0 0' sim:=true image_noise_stddev:=0.005 depth_noise_stddev:=0.01">
+    <joint name="${name}_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_link">
+      <visual name="housing">
+        <origin rpy="0 1.57079632679 0"/>
+        <geometry><mesh filename="package://prodev_camera/meshes/d455_external.stl"/></geometry>
+        <material name="d455_housing"><color rgba="0.10 0.11 0.12 1"/></material>
+      </visual>
+      <collision name="housing_envelope">
+        <geometry><box size="0.029 0.124 0.026"/></geometry>
+      </collision>
+      <visual name="rgb_aperture">
+        <origin xyz="0.0147 0 0" rpy="0 1.57079632679 0"/>
+        <geometry><cylinder radius="0.0065" length="0.001"/></geometry>
+        <material name="sensor_glass"><color rgba="0.015 0.02 0.025 1"/></material>
+      </visual>
+      <visual name="infra1_aperture">
+        <origin xyz="0.0147 0.0475 0" rpy="0 1.57079632679 0"/>
+        <geometry><cylinder radius="0.0048" length="0.001"/></geometry>
+        <material name="sensor_glass"/>
+      </visual>
+      <visual name="infra2_aperture">
+        <origin xyz="0.0147 -0.0475 0" rpy="0 1.57079632679 0"/>
+        <geometry><cylinder radius="0.0048" length="0.001"/></geometry>
+        <material name="sensor_glass"/>
+      </visual>
+      <inertial>
+        <mass value="0.125"/>
+        <inertia ixx="0.000169" ixy="0" ixz="0" iyy="0.000045" iyz="0" izz="0.000170"/>
+      </inertial>
+    </link>
+
+    <!-- Sensor body uses Gazebo's +X-forward convention. The optical frames
+         below use REP-103 (+Z forward, +X right, +Y down). -->
+    <xacro:macro name="d455_optical_frame" params="stream y">
+      <joint name="${name}_${stream}_frame_joint" type="fixed">
+        <parent link="${name}_link"/>
+        <child link="${name}_${stream}_frame"/>
+        <origin xyz="0.0145 ${y} 0"/>
+      </joint>
+      <link name="${name}_${stream}_frame"/>
+      <joint name="${name}_${stream}_optical_joint" type="fixed">
+        <parent link="${name}_${stream}_frame"/>
+        <child link="${name}_${stream}_optical_frame"/>
+        <origin rpy="-1.57079632679 0 -1.57079632679"/>
+      </joint>
+      <link name="${name}_${stream}_optical_frame"/>
+    </xacro:macro>
+    <xacro:d455_optical_frame stream="color" y="0"/>
+    <xacro:d455_optical_frame stream="infra1" y="0.0475"/>
+    <xacro:d455_optical_frame stream="infra2" y="-0.0475"/>
+    <xacro:d455_optical_frame stream="depth" y="0.0475"/>
+
+    <xacro:if value="${sim}">
+      <gazebo reference="${name}_link">
+        <sensor name="${name}_color" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <topic>/${name}/color/image_raw</topic>
+          <camera>
+            <horizontal_fov>1.570796326795</horizontal_fov>
+            <lens><type>gnomonical</type><scale_to_hfov>false</scale_to_hfov><intrinsics><fx>640.0</fx><fy>627.874230847</fy><cx>640.0</cx><cy>400.0</cy><s>0.0</s></intrinsics></lens>
+            <image>
+              <width>1280</width><height>800</height><format>R8G8B8</format>
+            </image>
+            <clip><near>0.10</near><far>10.0</far></clip>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>${image_noise_stddev}</stddev></noise>
+            <camera_info_topic>/${name}/color/camera_info</camera_info_topic>
+          </camera>
+          <pose>0.0145 0 0 0 0 0</pose>
+        </sensor>
+        <sensor name="${name}_infra1" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <topic>/${name}/infra1/image_rect_raw</topic>
+          <camera>
+            <horizontal_fov>1.518436449235</horizontal_fov>
+            <lens><type>gnomonical</type><scale_to_hfov>false</scale_to_hfov><intrinsics><fx>674.419280180</fx><fy>649.457191898</fy><cx>640.0</cx><cy>360.0</cy><s>0.0</s></intrinsics></lens>
+            <image>
+              <width>1280</width><height>720</height><format>L8</format>
+            </image>
+            <clip><near>0.10</near><far>10.0</far></clip>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>${image_noise_stddev}</stddev></noise>
+            <camera_info_topic>/${name}/infra1/camera_info</camera_info_topic>
+          </camera>
+          <pose>0.0145 0.0475 0 0 0 0</pose>
+        </sensor>
+        <sensor name="${name}_infra2" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <topic>/${name}/infra2/image_rect_raw</topic>
+          <camera>
+            <horizontal_fov>1.518436449235</horizontal_fov>
+            <lens><type>gnomonical</type><scale_to_hfov>false</scale_to_hfov><intrinsics><fx>674.419280180</fx><fy>649.457191898</fy><cx>640.0</cx><cy>360.0</cy><s>0.0</s></intrinsics></lens>
+            <image>
+              <width>1280</width><height>720</height><format>L8</format>
+            </image>
+            <clip><near>0.10</near><far>10.0</far></clip>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>${image_noise_stddev}</stddev></noise>
+            <camera_info_topic>/${name}/infra2/camera_info</camera_info_topic>
+          </camera>
+          <pose>0.0145 -0.0475 0 0 0 0</pose>
+        </sensor>
+        <sensor name="${name}_depth" type="depth_camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <topic>/${name}/depth/image_rect_raw</topic>
+          <camera>
+            <horizontal_fov>1.518436449235</horizontal_fov>
+            <lens><type>gnomonical</type><scale_to_hfov>false</scale_to_hfov><intrinsics><fx>674.419280180</fx><fy>649.457191898</fy><cx>640.0</cx><cy>360.0</cy><s>0.0</s></intrinsics></lens>
+            <image>
+              <width>1280</width><height>720</height><format>R_FLOAT32</format>
+            </image>
+            <clip><near>0.40</near><far>10.0</far></clip>
+            <noise><type>gaussian</type><mean>0.0</mean><stddev>${depth_noise_stddev}</stddev></noise>
+            <camera_info_topic>/${name}/depth/camera_info</camera_info_topic>
+          </camera>
+          <pose>0.0145 0.0475 0 0 0 0</pose>
+        </sensor>
+      </gazebo>
+    </xacro:if>
+  </xacro:macro>
+</robot>

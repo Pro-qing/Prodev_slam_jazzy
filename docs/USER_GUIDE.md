@@ -2,7 +2,7 @@
 
 > **English** | [简体中文](USER_GUIDE_CN.md) | [Project README](../README.md)
 
-This guide explains how to start the current wheel-leg simulation, use the Qt teleoperation console, inspect the main ROS 2 interfaces, and handle common startup issues. See the dedicated guides for the model test-rail experiment and MID-360 test stand.
+This guide explains how to start the current wheel-leg simulation, use the Qt teleoperation console, inspect the main ROS 2 interfaces, and handle common startup issues. See the dedicated guides for the model test-rail experiment, MID-360 test stand, and standalone D455-style camera stand.
 
 ## Environment Setup
 
@@ -64,5 +64,6 @@ The joint state broadcaster, leg trajectory controller, and wheel torque control
 
 - [Model preview and test-rail experiment](../Prodev_model/readme.md)
 - [Standalone MID-360 simulation stand](../Prodev_sensor/src/livox_lidar_simulation/README.md)
+- [Standalone D455-style camera simulation stand](../Prodev_sensor/src/prodev_camera/README.md)
 - [Controller parameters, topics, and safety behavior](../Prodev_control/readme.md)
 - [Teleoperation inputs and topic guide](../Prodev_control_ui/doc/teleop_ui.md)
