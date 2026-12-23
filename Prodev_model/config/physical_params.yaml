@@ -9,6 +9,11 @@ base:
   # 机身质心相对 base_link 偏移（m）
   com_xyz: [0.0, 0.0, 0.02]
 
+sensor:
+  mid360:
+    xyz: [0.20, 0.0, 0.09]
+    rpy: [0.0, 0.7854, 0.0]
+
 leg:
   # 左右腿髋部沿 Y 轴半间距（m）
   hip_y_offset: 0.15
