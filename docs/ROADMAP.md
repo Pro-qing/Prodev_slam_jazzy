@@ -11,6 +11,7 @@ This roadmap records the development direction of the ROS 2 Jazzy workspace. The
 - `prodev_control` provides balancing, driving, stopped-only lifting, state estimation, wheel-leg odometry, and fault protection.
 - The Qt teleoperation console is connected to the integrated wheel-leg launch. Jump and landing control are not implemented.
 - MID-360 currently runs on a standalone test stand. On-robot mounting and SLAM sensor integration are still pending.
+- The standalone D455-style camera stand provides RGB, infrared, depth, CameraInfo, and optical TF streams from Gazebo geometry. Mounting the camera on the wheel-leg model and calibrating camera-to-base extrinsics remain future integration work.
 - Short static balancing and driving checks are recorded. Higher estimated wheel speed and residual rolling were observed during lifting. Disturbance recovery, repeatability, and full GUI validation remain incomplete.
 
 ## Development Stages
@@ -49,10 +50,11 @@ This roadmap records the development direction of the ROS 2 Jazzy workspace. The
 ### 5. Integrate Perception, SLAM, and Navigation
 
 - Mount the LiDAR on the wheel-leg model and calibrate its extrinsics.
-- Validate the `/scan`, `/imu`, wheel-leg `/odom`, and `map → odom → base_link` TF chain together.
+- Mount the camera on the wheel-leg model, calibrate camera-to-base extrinsics, and preserve the standalone camera stand for repeatable stream checks.
+- Validate `/scan`, `/imu`, the camera RGB, infrared, depth and CameraInfo topics, wheel-leg `/odom`, and the `map → odom → base_link` TF chain together.
 - Integrate Cartographer after the sensor and odometry interfaces are stable, then evaluate Nav2 using saved maps.
 
-**Acceptance** — Mapping and localization on the wheel-leg platform run repeatably, with coordinate-frame conventions and sensor rates recorded. Test Nav2 with validated maps and wheel-leg motion feedback.
+**Acceptance** — Mapping and localization on the wheel-leg platform run repeatably, with coordinate-frame conventions, camera calibration results, sensor rates, and camera stream formats recorded. Test Nav2 with validated maps and wheel-leg motion feedback.
 
 ### 6. Prepare for Physical Robot Deployment
 

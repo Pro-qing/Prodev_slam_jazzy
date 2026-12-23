@@ -41,7 +41,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
 
 The script reads the candidate content from the current branch and working tree. For a regular PR from a fork, fetch upstream `main` and the tags first, then change `--base` to the corresponding `upstream/main`. CI uses the PR base commit and source branch.
 
-The following command rebuilds the complete source tree in a disposable container under `/qa`, including `prodev_control`, which is not preinstalled in the image. It checks the installation of seven packages and runs the Qt offscreen tests and the headless MID-360 simulation. A failing test package or a package with no executed tests blocks the release.
+The following command rebuilds the complete source tree in a disposable container under `/qa`, including `prodev_control` and `prodev_camera`, which are not preinstalled in the image. It checks the installation of seven packages and runs the Qt offscreen tests, the headless MID-360 simulation, and the headless D455-style camera simulation. A failing test package or a package with no executed tests blocks the release.
 
 ```bash
 docker run --rm --network none --entrypoint /bin/bash \
@@ -53,6 +53,7 @@ On a host with graphics support, run `bash scripts/docker_run.sh --gui`. Then fo
 - [ ] Gazebo renders correctly, and both controllers are `active` in test-rail mode.
 - [ ] `/clock` advances, `/joint_states` contains eight joints, and all six leg position interfaces are claimed.
 - [ ] After a six-second squat, the robot returns to its initial pose, both wheel TFs move with the wheels, and the steady-state error is below `0.01 rad`.
+- [ ] The D455-style camera stand publishes RGB, infrared, raw depth, colorized depth, CameraInfo, and the 95 mm infrared TF baseline in headless mode.
 
 ## 4. Merge and Verify
 

@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="d455_test">
+    <physics name="step" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <dart><collision_detector>bullet</collision_detector></dart>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics">
+      <engine><filename>gz-physics-dartsim-plugin</filename></engine>
+    </plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <scene>
+      <ambient>0.55 0.55 0.55 1</ambient>
+      <background>0.70 0.76 0.81 1</background>
+    </scene>
+    <light name="sun" type="directional">
+      <pose>0 0 5 0 0 0</pose>
+      <direction>-0.4 0.3 -1</direction>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+    </light>
+    <model name="d455_targets">
+      <static>true</static>
+      <link name="ground">
+        <pose>0 0 -0.05 0 0 0</pose>
+        <collision name="ground"><geometry><box><size>24 24 0.1</size></box></geometry></collision>
+        <visual name="ground">
+          <geometry><box><size>24 24 0.1</size></box></geometry>
+          <material><diffuse>0.40 0.43 0.42 1</diffuse></material>
+        </visual>
+      </link>
+      <!-- Near face is x=3.0 m and centered on the camera's optical axis. -->
+      <link name="known_depth_wall">
+        <pose>3.05 0 1.20 0 0 0</pose>
+        <collision name="wall"><geometry><box><size>0.1 5.0 2.4</size></box></geometry></collision>
+        <visual name="wall">
+          <geometry><box><size>0.1 5.0 2.4</size></box></geometry>
+          <material><diffuse>0.68 0.70 0.72 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="near_color_target">
+        <pose>2.18 0.82 0.48 0 0 0</pose>
+        <collision name="target"><geometry><box><size>0.36 0.68 0.96</size></box></geometry></collision>
+        <visual name="target">
+          <geometry><box><size>0.36 0.68 0.96</size></box></geometry>
+          <material><diffuse>0.16 0.42 0.68 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="side_target">
+        <pose>1.85 -1.15 0.72 0 0 0</pose>
+        <collision name="target"><geometry><box><size>0.42 0.62 1.44</size></box></geometry></collision>
+        <visual name="target">
+          <geometry><box><size>0.42 0.62 1.44</size></box></geometry>
+          <material><diffuse>0.78 0.34 0.15 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -41,7 +41,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
 
 脚本从当前分支和工作区读取候选内容。普通 PR 来自 Fork 时，先获取上游 `main` 和标签，再将 `--base` 改为对应的 `upstream/main`。CI 使用 PR 的基线提交和来源分支。
 
-以下命令在一次性容器的 `/qa` 中重新构建完整源码，覆盖镜像中未预装的 `prodev_control`。检查六个包的安装结果，并运行 Qt 离屏测试和 MID-360 无界面仿真。任一测试包失败或没有执行用例都会阻止发布。
+以下命令在一次性容器的 `/qa` 中重新构建完整源码，覆盖镜像中未预装的 `prodev_control` 和 `prodev_camera`。检查七个包的安装结果，并运行 Qt 离屏测试、MID-360 无界面仿真和 D455 风格相机无界面仿真。任一测试包失败或没有执行用例都会阻止发布。
 
 ```bash
 docker run --rm --network none --entrypoint /bin/bash \
@@ -53,6 +53,7 @@ docker run --rm --network none --entrypoint /bin/bash \
 - [ ] Gazebo 正常显示，导轨模式下两个控制器均为 `active`。
 - [ ] `/clock` 正常前进，`/joint_states` 有八个关节，六个腿部位置接口已被占用。
 - [ ] 六秒蹲起后恢复初始姿态，左右轮 TF 随动，稳态误差小于 `0.01 rad`。
+- [ ] D455 风格相机台架在无窗口模式下发布 RGB、红外、原始深度、彩色深度、CameraInfo，并提供 95 mm 红外 TF 基线。
 
 ## 4. 合并与核验
 

@@ -15,6 +15,7 @@ Prodev 是基于 ROS 2 Jazzy 的轮腿机器人开发工作区，重点支持机
 | `Prodev_bringup` | 组合轮腿模型、控制器和遥控界面的启动入口 |
 | `prodev_control_ui` | Qt 驾驶、升降和里程计显示界面 |
 | `prodev_sensor` | 独立 MID-360 Gazebo 与 RViz 测试台架 |
+| `prodev_camera` | 独立 D455 风格 Gazebo 与 RViz 相机测试台架 |
 | `Prodev_slam` | Cartographer 配置与历史地图，待轮腿传感器链路验证后集成 |
 
 ## 当前状态与开发方向
@@ -22,6 +23,7 @@ Prodev 是基于 ROS 2 Jazzy 的轮腿机器人开发工作区，重点支持机
 - 轮腿模型、平衡与驾驶控制、停稳升降和 Qt 遥控已接入 `main`。
 - 已有短时静态平衡与驾驶检查记录。升降过程中仍观察到残余滚动，抗扰恢复、重复运行和完整高度范围测试仍需继续。
 - 跳跃与落地控制尚未实现，轮腿模型也尚未接入机载 LiDAR `/scan`。
+- D455 风格相机已在独立台架上提供 RGB、红外、深度、CameraInfo 和 optical TF 输出。相机安装到轮腿模型以及相机到机身的标定仍属于后续集成工作。
 - 后续按模型与仿真接口、平衡与变腿长运动、跳跃控制、感知与 SLAM、实体部署的顺序推进。
 
 详细目标和验收条件见[开发阶段](docs/ROADMAP_CN.md#开发阶段)，也可查看[英文路线图](docs/ROADMAP.md#development-stages)。
@@ -67,6 +69,7 @@ ros2 launch Prodev_bringup wheel_leg_control.launch.py
 - [遥控输入与显示](Prodev_control_ui/doc/teleop_ui_CN.md#输入与显示) · [English](Prodev_control_ui/doc/teleop_ui.md#inputs-and-displays)
 - [遥控 ROS 2 接口](Prodev_control_ui/doc/teleop_ui_CN.md#ros-2-接口) · [English](Prodev_control_ui/doc/teleop_ui.md#ros-2-interfaces)
 - [MID-360 测试台架](Prodev_sensor/src/livox_lidar_simulation/README_CN.md#启动台架) · [English](Prodev_sensor/src/livox_lidar_simulation/README.md#launch-the-test-stand)
+- [D455 风格相机测试台架](Prodev_sensor/src/prodev_camera/README_CN.md) · [English](Prodev_sensor/src/prodev_camera/README.md)
 - [Bringup 启动入口](Prodev_bringup/README_CN.md) · [English](Prodev_bringup/README.md)
 - [性能记录](benchmarks/readme_CN.md) · [English](benchmarks/readme.md)
 - [开发工具](tools/readme_CN.md) · [English](tools/readme.md)

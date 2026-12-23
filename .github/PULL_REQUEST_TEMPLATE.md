@@ -26,6 +26,7 @@ Please describe the tests you ran and how to reproduce them.
 - [ ] Built Docker image successfully
 - [ ] Ran the version checks in Docker
 - [ ] Tested Gazebo simulation launch
+- [ ] Tested the standalone D455-style camera stand in headless mode
 - [ ] Tested with `--gui` option
 - [ ] Other:
 
@@ -44,7 +45,7 @@ Follow the [release guide](../docs/RELEASE.md). Skip this section for regular ch
 - [ ] The upstream `release/vX.Y.Z` branch matches `VERSION` and exceeds the previous version and tags.
 - [ ] Both changelogs have the same release date and no remaining `X.Y.Z-pre` heading.
 - [ ] `docs/vX.Y.Z_release.md` is ready to publish.
-- [ ] The full Docker workspace build, Qt tests and MID-360 tests passed.
+- [ ] The full Docker workspace build, Qt tests, MID-360 tests and D455-style camera tests passed.
 - [ ] Recorded the Gazebo GUI, joint feedback and squat test results or explained any gaps.
 
 ## Screenshots / Logs
@@ -81,6 +82,7 @@ If applicable, add screenshots or logs to help explain your changes.
 - [ ] Docker 镜像构建成功
 - [ ] 已在 Docker 中运行版本检查
 - [ ] 已测试 Gazebo 仿真启动
+- [ ] 已在无窗口模式下测试 D455 风格独立相机台架
 - [ ] 已测试 `--gui` 选项
 - [ ] 其他：
 
@@ -99,7 +101,7 @@ If applicable, add screenshots or logs to help explain your changes.
 - [ ] 上游 `release/vX.Y.Z` 分支与 `VERSION` 匹配，且高于此前版本和标签。
 - [ ] 两份更新日志使用相同发布日期，且没有遗留 `X.Y.Z-pre` 标题。
 - [ ] `docs/vX.Y.Z_release.md` 已准备好发布。
-- [ ] 完整 Docker 工作区构建、Qt 测试和 MID-360 测试均已通过。
+- [ ] 完整 Docker 工作区构建、Qt 测试、MID-360 测试和 D455 风格相机测试均已通过。
 - [ ] 已记录 Gazebo GUI、关节反馈和下蹲测试结果，或说明未完成的项目。
 
 ## 截图 / 日志
