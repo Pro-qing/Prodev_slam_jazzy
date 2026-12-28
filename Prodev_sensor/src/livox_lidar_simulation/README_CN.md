@@ -70,7 +70,7 @@ Gazebo 和 RViz 共用带材质的 DAE，坐标采用米和 Z 向上。修改 CA
 
 Gazebo 在启动时读取 Livox 的 `scan_mode/mid360.csv`。第一列 `Time/s` 的值实际是 1 至 800,000 的连续序号。方位角从雷达局部 +X 朝 +Y 旋转，仰角取 90° 减去天顶角。每 0.1 s 依次取 20,000 行，40 帧（4 s）后从首行循环。暂停时扫描序号停止，重置世界后第一帧使用第 1–20,000 行。插件通过 Harmonic 的 `RaycastData` 将射线变换到场景，取 DART/Bullet 返回的最近碰撞。默认有效量程为 0.1–40 m。[官方扫描表](https://github.com/Livox-SDK/livox_laser_simulation/blob/main/scan_mode/mid360.csv) · [扫描表的 MIT 许可](scan_mode/LICENSE) · [Livox 技术规格](https://www.livoxtech.com/mid-360/specs)
 
-`/mid360/points` 的类型为 `sensor_msgs/msg/PointCloud2`，`header.frame_id` 为 `mid360_link`。每帧高 1、宽 20,000，依照 CSV 行序存放三个 `float32` 字段 `x`、`y`、`z`。未命中或最近碰撞在盲区内时，这个位置的三个坐标均为 `NaN`。每帧使用同一仿真时刻的场景和传感器位姿。逐点运动畸变、材质反射率和实机噪声属于进一步的实机对照范围。
+`/mid360/points` 的类型为 `sensor_msgs/msg/PointCloud2`，`header.frame_id` 为 `mid360_link`。每帧高 1、宽 20,000，依照 CSV 行序存放四个 `float32` 字段 `x`、`y`、`z`、`intensity`。`intensity` 是命中标志，有效回波为 `1.0`，未命中或最近碰撞在盲区内时为 `0.0`。无回波位置的三个坐标均为 `NaN`，这样 RViz 会忽略无效点。当前 Gazebo Harmonic 的 RaycastData 不提供命中碰撞体的 LaserRetro 值，因此 intensity 不代表材质反射率。每帧使用同一仿真时刻的场景和传感器位姿。逐点运动畸变、材质反射率和实机噪声属于进一步的实机对照范围。
 
 自动测试在 Jazzy 容器内分别启动倒装和正装台架。它从 ROS 收到的每个有限回波反算方向，按索引与官方表比较，要求角误差小于 0.05°，并检查暂停、重置、连续帧、整表回绕和 0.100 s 仿真帧间隔。测试用完整 TF 核对地面、前墙和标靶，验证右侧低靶遮挡后方回波，再对比单帧与五帧的地面和墙面覆盖。和某一台实机逐帧对照需要相同安装位姿、同一场景的录包。
 

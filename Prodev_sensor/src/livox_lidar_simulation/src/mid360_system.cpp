@@ -123,7 +123,8 @@ public:
     }
     sensorEntity = entity;
     gz::msgs::InitPointCloudPacked(cloud, frame, false,
-        {{"xyz", gz::msgs::PointCloudPacked::Field::FLOAT32}});
+        {{"xyz", gz::msgs::PointCloudPacked::Field::FLOAT32},
+         {"intensity", gz::msgs::PointCloudPacked::Field::FLOAT32}});
     cloud.set_height(1);
     cloud.set_width(kDirectionsPerFrame);
     cloud.set_row_step(cloud.width() * cloud.point_step());
@@ -191,12 +192,15 @@ public:
     {
       // A hit in the blind zone still occludes anything behind it.
       const double hitRange = results[i].fraction * maxRange;
-      const double range = hitRange >= kMinRange && hitRange <= maxRange ?
-          hitRange : std::numeric_limits<double>::quiet_NaN();
+      const bool hit = hitRange >= kMinRange && hitRange <= maxRange;
+      const double range = hit ? hitRange : std::numeric_limits<double>::quiet_NaN();
       const auto point = (*directions)[cursor + i] * range;
-      const float xyz[] = {static_cast<float>(point.X()), static_cast<float>(point.Y()),
-                           static_cast<float>(point.Z())};
-      std::memcpy(data + i * cloud.point_step(), xyz, sizeof(xyz));
+      // The Harmonic raycast component does not expose collision retro values.
+      // Publish a deterministic hit flag so RViz can distinguish returns from NaNs.
+      const float pointData[] = {
+        static_cast<float>(point.X()), static_cast<float>(point.Y()),
+        static_cast<float>(point.Z()), hit ? 1.0F : 0.0F};
+      std::memcpy(data + i * cloud.point_step(), pointData, sizeof(pointData));
     }
     gz::msgs::Set(cloud.mutable_header()->mutable_stamp(), info.simTime);
     publisher.Publish(cloud);

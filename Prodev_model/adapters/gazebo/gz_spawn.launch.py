@@ -57,6 +57,14 @@ def _create_simulation_nodes(context):
         parameters=[{'override_frame_id': 'base_link'}],
         output='screen',
     )
+    lidar_bridge = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([
+            FindPackageShare('prodev_sensor'),
+            'launch',
+            'mid360_bridge.launch.py',
+        ])),
+        launch_arguments={'name': 'mid360'}.items(),
+    )
     rsp_node = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -112,6 +120,7 @@ def _create_simulation_nodes(context):
         ),
         clock_bridge,
         imu_bridge,
+        lidar_bridge,
         rsp_node,
         gz_sim,
         spawn_robot,

@@ -10,6 +10,7 @@
 
   <xacro:include filename="$(find prodev_model)/urdf/common_macros.xacro"/>
   <xacro:include filename="$(find prodev_model)/urdf/leg_module.xacro"/>
+  <xacro:include filename="$(find prodev_sensor)/urdf/mid360.xacro"/>
 
   <link name="base_link">
     <visual>
@@ -38,5 +39,8 @@
   <!-- 左腿（+Y 侧）与右腿（-Y 侧） -->
   <xacro:prodev_model prefix="left"  side_sign="1"  parent_link="base_link" params="${params}" limits="${limits}"/>
   <xacro:prodev_model prefix="right" side_sign="-1" parent_link="base_link" params="${params}" limits="${limits}"/>
+
+  <!-- mid360 -->
+  <xacro:livox_mid360 parent="base_link" name="mid360" xyz="${params['sensor']['mid360']['xyz'][0]} ${params['sensor']['mid360']['xyz'][1]} ${params['sensor']['mid360']['xyz'][2]}" rpy="${params['sensor']['mid360']['rpy'][0]} ${params['sensor']['mid360']['rpy'][1]} ${params['sensor']['mid360']['rpy'][2]}" sim="true"/>
 
 </robot>

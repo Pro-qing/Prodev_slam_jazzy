@@ -14,7 +14,7 @@ import rclpy
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import PointCloud2, PointField
 from sensor_msgs_py.point_cloud2 import read_points_numpy
 from tf2_ros import Buffer, TransformListener
 from tf2_sensor_msgs.tf2_sensor_msgs import transform_points
@@ -130,11 +130,24 @@ class TestMid360Demo(unittest.TestCase):
         for i, msg in enumerate(clouds):
             self.assertEqual((msg.header.frame_id, msg.height, msg.width), ('mid360_link', 1, 20000))
             self.assertFalse(msg.is_dense)
-            xyz = read_points_numpy(msg, field_names=['x', 'y', 'z']).reshape(20000, 3)
+            self.assertEqual(msg.point_step, 16)
+            self.assertEqual(
+                [(field.name, field.offset, field.datatype, field.count) for field in msg.fields],
+                [('x', 0, PointField.FLOAT32, 1),
+                 ('y', 4, PointField.FLOAT32, 1),
+                 ('z', 8, PointField.FLOAT32, 1),
+                 ('intensity', 12, PointField.FLOAT32, 1)])
+            point_data = read_points_numpy(
+                msg, field_names=['x', 'y', 'z', 'intensity']).reshape(20000, 4)
+            xyz = point_data[:, :3]
+            intensity = point_data[:, 3]
             valid = np.isfinite(xyz).all(axis=1)
             self.assertGreater(valid.sum(), 100)
             self.assertGreater((~valid).sum(), 0)
             self.assertTrue(np.isnan(xyz[~valid]).all(), 'A missing return must have three NaNs')
+            np.testing.assert_array_equal(np.unique(intensity), [0.0, 1.0])
+            np.testing.assert_array_equal(intensity[valid], np.ones(valid.sum(), dtype=np.float32))
+            np.testing.assert_array_equal(intensity[~valid], np.zeros((~valid).sum(), dtype=np.float32))
             points = xyz[valid].astype(float)
             ranges = np.linalg.norm(points, axis=1)
             self.assertTrue(((ranges >= 0.1 - 1e-6) & (ranges <= 40.0 + 1e-6)).all())
