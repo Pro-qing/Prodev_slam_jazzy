@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <gz/common/Console.hh>
+#include <gz/math/Pose3.hh>
 #include <gz/math/Vector3.hh>
 #include <gz/msgs/PointCloudPackedUtils.hh>
 #include <gz/msgs/convert/StdTypes.hh>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/EntityComponentManager.hh>
 #include <gz/sim/System.hh>
+#include <gz/sim/Util.hh>
 #include <gz/sim/components/CustomSensor.hh>
+#include <gz/sim/components/Link.hh>
+#include <gz/sim/components/Pose.hh>
 #include <gz/sim/components/RaycastData.hh>
 #include <gz/transport/Node.hh>
 
@@ -34,7 +38,9 @@ constexpr auto kFramePeriod = std::chrono::milliseconds(100);
 constexpr double kMinRange = 0.1;
 using Directions = std::vector<gz::math::Vector3d>;
 using Duration = std::chrono::steady_clock::duration;
+using NeedsRaycast = gz::sim::components::NeedsRaycast;
 using RaycastData = gz::sim::components::RaycastData;
+using WorldPose = gz::sim::components::WorldPose;
 
 template<typename T>
 bool readNumber(std::string_view &row, T &value, bool last = false)
@@ -122,6 +128,17 @@ public:
       return;
     }
     sensorEntity = entity;
+    // RaycastData must belong to a physical Link. Custom sensor entities are
+    // not part of the physics scene, even though they can publish data.
+    raycastEntity = entity;
+    while (raycastEntity != gz::sim::kNullEntity &&
+           !ecm.Component<gz::sim::components::Link>(raycastEntity))
+      raycastEntity = ecm.ParentEntity(raycastEntity);
+    if (raycastEntity == gz::sim::kNullEntity)
+    {
+      gzerr << "MID-360 could not find a physical link ancestor for the sensor.\n";
+      return;
+    }
     gz::msgs::InitPointCloudPacked(cloud, frame, false,
         {{"xyz", gz::msgs::PointCloudPacked::Field::FLOAT32},
          {"intensity", gz::msgs::PointCloudPacked::Field::FLOAT32}});
@@ -141,16 +158,29 @@ public:
 
   void PreUpdate(const gz::sim::UpdateInfo &info, gz::sim::EntityComponentManager &ecm) override
   {
-    if (sensorEntity == gz::sim::kNullEntity)
+    if (raycastEntity == gz::sim::kNullEntity)
       return;
     if (info.simTime < lastTime)
       rewind();
     lastTime = info.simTime;
     pending = false;
-    auto *component = ecm.Component<RaycastData>(sensorEntity);
-    // Physics traces every ray left in the component on every physics step.
+    const auto linkPose = gz::sim::worldPose(raycastEntity, ecm);
+    const auto sensorPose = gz::sim::worldPose(sensorEntity, ecm);
+    const auto sensorToLink = linkPose.Inverse() * sensorPose;
+    auto *worldPose = ecm.Component<WorldPose>(raycastEntity);
+    if (!worldPose)
+      worldPose = ecm.CreateComponent(raycastEntity, WorldPose(linkPose));
+    else
+      worldPose->Data() = linkPose;
+    if (!worldPose)
+      return;
+    auto *component = ecm.Component<RaycastData>(raycastEntity);
+    auto *needsRaycast = ecm.Component<NeedsRaycast>(raycastEntity);
+    // Clear the previous request and ray batch before preparing the next frame.
     if (component)
       component->Data().rays.clear();
+    if (needsRaycast)
+      needsRaycast->Data() = false;
     if (info.paused)
       return;
     if (!nextScan)
@@ -159,16 +189,25 @@ public:
       return;
     *nextScan += kFramePeriod;
     if (!component)
-      component = ecm.CreateComponent(sensorEntity, RaycastData());
+      component = ecm.CreateComponent(raycastEntity, RaycastData());
     if (!component)
       return;
+    if (!needsRaycast)
+      needsRaycast = ecm.CreateComponent(raycastEntity, NeedsRaycast(false));
+    if (!needsRaycast)
+      return;
+    pendingCursor = cursor;
     auto &rays = component->Data().rays;
     rays.reserve(kDirectionsPerFrame);
     for (std::size_t i = 0; i < kDirectionsPerFrame; ++i)
     {
-      const auto &direction = (*directions)[cursor + i];
-      rays.push_back({gz::math::Vector3d::Zero, direction * maxRange});
+      const auto &direction = (*directions)[pendingCursor + i];
+      const auto start = sensorToLink.Pos();
+      const auto end = start + sensorToLink.Rot().RotateVector(direction * maxRange);
+      rays.push_back({start, end});
     }
+    // Request this batch during the current physics update.
+    needsRaycast->Data() = true;
     pending = true;
   }
 
@@ -177,11 +216,20 @@ public:
   {
     if (!pending)
       return;
-    const auto *component = ecm.Component<RaycastData>(sensorEntity);
+    const auto *component = ecm.Component<RaycastData>(raycastEntity);
     if (!component || component->Data().results.size() != kDirectionsPerFrame)
     {
       if (!reportedMissingResults)
-        gzerr << "MID-360 received no raycast batch. Enable DART with the Bullet collision detector.\n";
+      {
+        const auto *request = ecm.Component<NeedsRaycast>(raycastEntity);
+        const auto *worldPose = ecm.Component<WorldPose>(raycastEntity);
+        const auto rayCount = component ? component->Data().rays.size() : 0;
+        const auto resultCount = component ? component->Data().results.size() : 0;
+        gzerr << "MID-360 raycast batch incomplete (rays=" << rayCount
+              << ", results=" << resultCount << ", NeedsRaycast="
+              << (request && request->Data()) << ", WorldPose=" << (worldPose != nullptr)
+              << "). Check the physics backend and sensor pose.\n";
+      }
       reportedMissingResults = true;
       return;
     }
@@ -194,7 +242,14 @@ public:
       const double hitRange = results[i].fraction * maxRange;
       const bool hit = hitRange >= kMinRange && hitRange <= maxRange;
       const double range = hit ? hitRange : std::numeric_limits<double>::quiet_NaN();
-      const auto point = (*directions)[cursor + i] * range;
+      // Physics backends may report a hit point with a small numerical or
+      // broad-phase projection error. The fraction is defined along the
+      // requested ray, so reconstruct the return from the scan direction.
+      const auto point = hit ?
+          (*directions)[pendingCursor + i] * range :
+          gz::math::Vector3d{std::numeric_limits<double>::quiet_NaN(),
+                             std::numeric_limits<double>::quiet_NaN(),
+                             std::numeric_limits<double>::quiet_NaN()};
       // The Harmonic raycast component does not expose collision retro values.
       // Publish a deterministic hit flag so RViz can distinguish returns from NaNs.
       const float pointData[] = {
@@ -204,7 +259,7 @@ public:
     }
     gz::msgs::Set(cloud.mutable_header()->mutable_stamp(), info.simTime);
     publisher.Publish(cloud);
-    cursor = (cursor + kDirectionsPerFrame) % directions->size();
+    cursor = (pendingCursor + kDirectionsPerFrame) % directions->size();
   }
 
 private:
@@ -217,11 +272,13 @@ private:
   }
 
   gz::sim::Entity sensorEntity{gz::sim::kNullEntity};
+  gz::sim::Entity raycastEntity{gz::sim::kNullEntity};
   gz::transport::Node node;
   gz::transport::Node::Publisher publisher;
   gz::msgs::PointCloudPacked cloud;
   const Directions *directions{nullptr};
   std::size_t cursor{0};
+  std::size_t pendingCursor{0};
   double maxRange{40.0};
   Duration lastTime{};
   std::optional<Duration> nextScan;
