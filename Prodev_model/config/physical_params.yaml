@@ -15,8 +15,8 @@ sensor:
     # MID-360 scan convention: local +Z is the vertical rotation axis and
     # local +X is the forward reference. Keep the sensor level on the robot.
     # MID-360 扫描约定：局部 +Z 是竖直旋转轴，局部 +X 是前向基准。
-    # 安装到机器人时保持雷达水平。
-    rpy: [0.0, 0.0, 0.0]
+    # 安装到机器人时保持雷达有pitch = 1.0 弧度的倾角。
+    rpy: [0.0, 1.0, 0.0]
 
 leg:
   # 左右腿髋部沿 Y 轴半间距（m）

@@ -45,10 +45,12 @@
       <link name="link">
         <collision name="collision">
           <geometry>
-            <plane>
-              <normal>0 0 1</normal>
-              <size>100 100</size>
-            </plane>
+            <!-- Bullet ray queries are unstable against PlaneShape in this
+                 world. A thin box has the same ground contact surface and
+                 returns a stable intersection height. -->
+            <box>
+              <size>100 100 0.01</size>
+            </box>
           </geometry>
         </collision>
         <visual name="visual">
